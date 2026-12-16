@@ -141,6 +141,7 @@
             { "FF_putFATEntry",           FF_GETMOD_FUNC( FF_PUTFATENTRY )           },
             { "FF_FindFreeCluster",       FF_GETMOD_FUNC( FF_FINDFREECLUSTER )       },
             { "FF_CountFreeClusters",     FF_GETMOD_FUNC( FF_COUNTFREECLUSTERS )     },
+            { "FF_GetChainLength",        FF_GETMOD_FUNC( FF_GETCHAINLENGTH )        },
 
 /*----- FF_UNICODE - The FreeRTOS+FAT hashing routines */
             { "FF_Utf8ctoUtf16c",         FF_GETMOD_FUNC( FF_UTF8CTOUTF16C )         },
