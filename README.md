@@ -1,5 +1,7 @@
 # FreeRTOS+FAT: DOS Compatible Embedded FAT File System
 
+> ⚠️ **Disclaimer:** This repository is a FreeRTOS Labs reference project. It receives limited support and, because of its incomplete nature, may contain functional bugs or vulnerabilities. We will patch reported security issues. See [SECURITY.md](.github/SECURITY.md) for more information, and evaluate the code carefully before using it in production.
+
 FreeRTOS+FAT is an open source, thread aware and scalable FAT12/FAT16/FAT32 DOS
 /Windows compatible embedded FAT file system which was recently acquired by
 [Real Time Engineers ltd](). for use with and without FreeRTOS.
