@@ -118,6 +118,20 @@ static int32_t FF_FindFreeDirent( FF_IOManager_t * pxIOManager,
 
 static BaseType_t FF_ValidShortChar( char cChar );
 
+/* Check that an LFN entry count read from the disk is between 1 and
+ * 20 (aka FF_FAT_LFN_MAX_ENTRIES). */
+static BaseType_t FF_IsValidLFNCount( BaseType_t xLFNCount );
+
+#if ( ffconfigLFN_SUPPORT != 0 ) && ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
+
+    /* Copy 'uxCount' UTF-16 characters of an LFN entry to pcFileName[ uxIndex ],
+     * dropping any that do not fit in front of the terminating null. */
+    static void FF_CopyLFNPartUtf16( FF_T_WCHAR * pcFileName,
+                                     UBaseType_t uxIndex,
+                                     const uint8_t * pucSource,
+                                     UBaseType_t uxCount );
+#endif
+
 #if ( ffconfigLFN_SUPPORT != 0 )
     #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
         static FF_Error_t FF_CreateLFNs( FF_IOManager_t * pxIOManager,
@@ -168,6 +182,35 @@ static BaseType_t FF_ValidShortChar( char cChar );
         return ( int ) c1 - c2;
     } /* strcasecmp() */
 #endif /* if ( FF_NOSTRCASECMP == 0 ) */
+/*-----------------------------------------------------------*/
+
+static BaseType_t FF_IsValidLFNCount( BaseType_t xLFNCount )
+{
+    return ( ( xLFNCount >= 1 ) && ( xLFNCount <= FF_FAT_LFN_MAX_ENTRIES ) ) ? pdTRUE : pdFALSE;
+}
+/*-----------------------------------------------------------*/
+
+#if ( ffconfigLFN_SUPPORT != 0 ) && ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
+    static void FF_CopyLFNPartUtf16( FF_T_WCHAR * pcFileName,
+                                     UBaseType_t uxIndex,
+                                     const uint8_t * pucSource,
+                                     UBaseType_t uxCount )
+    {
+        /* Keep the last element of 'pcFileName' for the terminating null. */
+        const UBaseType_t uxLimit = ( UBaseType_t ) ffconfigMAX_FILENAME - 1U;
+
+        if( uxIndex < uxLimit )
+        {
+            if( uxCount > ( uxLimit - uxIndex ) )
+            {
+                uxCount = uxLimit - uxIndex;
+            }
+
+            /* Each character takes 2 bytes in the LFN entry. */
+            memcpy( &( pcFileName[ uxIndex ] ), pucSource, uxCount * 2U );
+        }
+    }
+#endif /* ( ffconfigLFN_SUPPORT != 0 ) && ( ffconfigUNICODE_UTF16_SUPPORT != 0 ) */
 /*-----------------------------------------------------------*/
 
 static uint8_t FF_CreateChkSum( const uint8_t * pa_pShortName )
@@ -332,7 +375,8 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
     #if ( ffconfigLFN_SUPPORT != 0 )
         #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
             FF_T_WCHAR * pcCurPtr; /* Pointer to store a LFN. */
-            FF_T_WCHAR * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName );
+            /* FF_T_WCHAR is wider than a byte, so use the element count. */
+            FF_T_WCHAR * pcLastPtr = pxDirEntry->pcFileName + ffconfigMAX_FILENAME;
         #else
             char * pcCurPtr; /* Pointer to store a LFN. */
             char * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName );
@@ -446,7 +490,15 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
                 {
                     if( ( xLFNCount == 0 ) || ( ( lastAttrib & FF_FAT_ATTR_LFN ) != FF_FAT_ATTR_LFN ) )
                     {
-                        xLFNTotal = xLFNCount = ( BaseType_t ) ( src[ 0 ] & ~0x40 );
+                        xLFNTotal = xLFNCount = ( BaseType_t ) ( src[ 0 ] & ~FF_FAT_LFN_LAST_ENTRY );
+
+                        if( FF_IsValidLFNCount( xLFNCount ) == pdFALSE )
+                        {
+                            /* Ignore an invalid LFN chain. The short name entry
+                             * that follows it will be compared using its short name. */
+                            xLFNTotal = xLFNCount = 0;
+                        }
+
                         lfnItem = pxDirEntry->usCurrentItem;
                         ucCheckSum = FF_getChar( src, FF_FAT_LFN_CHECKSUM );
                         pcLastPtr[ -1 ] = '\0';
@@ -463,19 +515,14 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
                          */
                         #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
                         {
-                            /* Add UTF-16 Routine here. */
-                            /* Copy first 5 UTF-16 chars ( 10 bytes ). */
-                            memcpy( pcCurPtr, &src[ FF_FAT_LFN_NAME_1 ], 10 );
-                            /* Increment Filename pointer 5 utf16 chars. */
-                            pcCurPtr += 5;
+                            UBaseType_t uxIndex = ( UBaseType_t ) xLFNCount * FF_FAT_LFN_CHARS_PER_ENTRY;
 
-                            /* Copy next 6 chars ( 12 bytes ). */
-                            memcpy( pcCurPtr, &src[ FF_FAT_LFN_NAME_2 ], 12 );
-                            pcCurPtr += 6;
-
-                            /* You're getting the idea by now! */
-                            memcpy( pcCurPtr, &src[ FF_FAT_LFN_NAME_3 ], 4 );
-                            pcCurPtr += 2;
+                            /* Copy the 5, 6 and 2 UTF-16 characters of this entry,
+                             * dropping any that do not fit in pcFileName. */
+                            FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex, &src[ FF_FAT_LFN_NAME_1 ], 5U );
+                            FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex + 5U, &src[ FF_FAT_LFN_NAME_2 ], 6U );
+                            FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex + 11U, &src[ FF_FAT_LFN_NAME_3 ], 2U );
+                            pcCurPtr += FF_FAT_LFN_CHARS_PER_ENTRY;
                         } /* ffconfigUNICODE_UTF16_SUPPORT */
                         #elif ( ffconfigUNICODE_UTF8_SUPPORT != 0 )
                         {
@@ -1403,8 +1450,16 @@ FF_Error_t FF_PopulateLongDirent( FF_IOManager_t * pxIOManager,
             break;
         }
 
-        xNumLFNs = ( BaseType_t ) ( pucEntryBuffer[ 0 ] & ~0x40 );
+        xNumLFNs = ( BaseType_t ) ( pucEntryBuffer[ 0 ] & ~FF_FAT_LFN_LAST_ENTRY );
         ucCheckSum = FF_getChar( pucEntryBuffer, FF_FAT_LFN_CHECKSUM );
+
+        if( FF_IsValidLFNCount( xNumLFNs ) == pdFALSE )
+        {
+            /* The entry count comes from the disk and sets how many entries are
+             * read and where each part of the name is written. */
+            xError = FF_createERR( FF_ERR_DIR_INVALID_LFN_ENTRY, FF_POPULATELONGDIRENT );
+            break;
+        }
 
         #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
         {
@@ -1412,12 +1467,14 @@ FF_Error_t FF_PopulateLongDirent( FF_IOManager_t * pxIOManager,
              * going forward in the directory entries ( but reversed order ). */
             while( xNumLFNs > 0 )
             {
-                /* Avoid stack intensive use of a UTF-16 buffer. Stream direct to FileName dirent field in correct format. */
-                /* memcpy direct! -UTF-16 support. */
-                memcpy( pxDirEntry->pcFileName + ( ( xNumLFNs - 1 ) * 13 ) + 0, &( pucEntryBuffer[ FF_FAT_LFN_NAME_1 ] ), 10 );
-                memcpy( pxDirEntry->pcFileName + ( ( xNumLFNs - 1 ) * 13 ) + 5, &( pucEntryBuffer[ FF_FAT_LFN_NAME_2 ] ), 12 );
-                memcpy( pxDirEntry->pcFileName + ( ( xNumLFNs - 1 ) * 13 ) + 11, &( pucEntryBuffer[ FF_FAT_LFN_NAME_3 ] ), 4 );
-                uiLfnLength += 13;
+                UBaseType_t uxIndex = ( UBaseType_t ) ( xNumLFNs - 1 ) * FF_FAT_LFN_CHARS_PER_ENTRY;
+
+                /* Avoid stack intensive use of a UTF-16 buffer. Stream direct to FileName dirent field in correct format.
+                 * Characters that do not fit in pcFileName are dropped. */
+                FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex, &( pucEntryBuffer[ FF_FAT_LFN_NAME_1 ] ), 5U );
+                FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex + 5U, &( pucEntryBuffer[ FF_FAT_LFN_NAME_2 ] ), 6U );
+                FF_CopyLFNPartUtf16( pxDirEntry->pcFileName, uxIndex + 11U, &( pucEntryBuffer[ FF_FAT_LFN_NAME_3 ] ), 2U );
+                uiLfnLength += FF_FAT_LFN_CHARS_PER_ENTRY;
 
                 xError = FF_FetchEntryWithContext( pxIOManager, usEntry++, pxFetchContext, pucEntryBuffer );
 
@@ -1432,6 +1489,12 @@ FF_Error_t FF_PopulateLongDirent( FF_IOManager_t * pxIOManager,
             if( FF_isERR( xError ) )
             {
                 break;
+            }
+
+            if( uiLfnLength >= ( UBaseType_t ) ffconfigMAX_FILENAME )
+            {
+                /* The name was truncated to fit in pcFileName. */
+                uiLfnLength = ( UBaseType_t ) ffconfigMAX_FILENAME - 1U;
             }
 
             pxDirEntry->pcFileName[ uiLfnLength ] = '\0';
@@ -1837,7 +1900,15 @@ FF_Error_t FF_FindNext( FF_IOManager_t * pxIOManager,
             if( ( pxDirEntry->ucAttrib & FF_FAT_ATTR_LFN ) == FF_FAT_ATTR_LFN )
             {
                 /* LFN Processing. */
-                xLFNCount = ( BaseType_t ) ( pucEntryBuffer[ 0 ] & ~0x40 );
+                xLFNCount = ( BaseType_t ) ( pucEntryBuffer[ 0 ] & ~FF_FAT_LFN_LAST_ENTRY );
+
+                if( FF_IsValidLFNCount( xLFNCount ) == pdFALSE )
+                {
+                    /* Skip an LFN entry with an invalid sequence number, as is done
+                     * for orphaned LFN entries. */
+                    continue;
+                }
+
                 /* Get the shortname and check if it is marked deleted. */
                 #if ( ffconfigLFN_SUPPORT != 0 )
                 {
