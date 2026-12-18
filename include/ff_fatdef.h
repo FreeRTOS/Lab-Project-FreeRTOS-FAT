@@ -81,6 +81,12 @@
 #define FF_FAT_LFN_NAME_2             0x00E
 #define FF_FAT_LFN_NAME_3             0x01C
 
+/*  A long name is at most 255 characters and each LFN entry holds 13 of them
+ * (2 bytes/char), so a valid ordinal is between 1 and 20. */
+#define FF_FAT_LFN_LAST_ENTRY         0x40
+#define FF_FAT_LFN_MAX_ENTRIES        20
+#define FF_FAT_LFN_CHARS_PER_ENTRY    13
+
 /* Dirent Attributes. */
 #define FF_FAT_ATTR_READONLY          0x01
 #define FF_FAT_ATTR_HIDDEN            0x02
