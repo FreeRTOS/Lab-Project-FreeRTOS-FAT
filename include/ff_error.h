@@ -119,6 +119,7 @@
 #define FF_TRAVERSE                  ( ( 13 << FF_FUNCTION_SHIFT ) | FF_MODULE_DIR )
 #define FF_FINDDIR                   ( ( 14 << FF_FUNCTION_SHIFT ) | FF_MODULE_DIR )
 #define FF_CREATEFILE                ( ( 15 << FF_FUNCTION_SHIFT ) | FF_MODULE_DIR )
+#define FF_POPULATELONGDIRENT        ( ( 16 << FF_FUNCTION_SHIFT ) | FF_MODULE_DIR )
 
 /*----- FF_FILE - The FreeRTOS+FAT file handling routines. */
 #define FF_GETMODEBITS               ( ( 1 << FF_FUNCTION_SHIFT ) | FF_MODULE_FILE )
@@ -229,6 +230,7 @@
 #define FF_ERR_DIR_CANT_EXTEND_ROOT_DIR         56 /* Can't extend the root dir. */
 #define FF_ERR_DIR_EXTEND_FAILED                57 /* Not enough space to extend the directory. */
 #define FF_ERR_DIR_NAME_TOO_LONG                58 /* Name exceeds the number of allowed characters for a filename. */
+#define FF_ERR_DIR_INVALID_LFN_ENTRY            59 /* A long file name entry on the disk has an invalid sequence number. */
 
 /* Fat Error Codes                                                              70 + */
 #define FF_ERR_FAT_NO_FREE_CLUSTERS             70 /* No more free space is available on the disk. */

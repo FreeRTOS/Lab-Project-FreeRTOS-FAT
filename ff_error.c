@@ -107,6 +107,7 @@
             { "FF_MkDir",                 FF_GETMOD_FUNC( FF_MKDIR )                 },
             { "FF_Traverse",              FF_GETMOD_FUNC( FF_TRAVERSE )              },
             { "FF_FindDir",               FF_GETMOD_FUNC( FF_FINDDIR )               },
+            { "FF_PopulateLongDirent",    FF_GETMOD_FUNC( FF_POPULATELONGDIRENT )    },
 
 /*----- FF_FILE - The FreeRTOS+FAT file handling routines */
             { "FF_GetModeBits",           FF_GETMOD_FUNC( FF_GETMODEBITS )           },
@@ -222,6 +223,7 @@ xFreeRTOSFATErrorTable[] =
     ERR_ENTRY( "The Root Dir is full, and cannot be extended on Fat12 or 16 volumes", DIR_CANT_EXTEND_ROOT_DIR ),
     ERR_ENTRY( "Not enough space to extend the directory.", DIR_EXTEND_FAILED ),
     ERR_ENTRY( "Name exceeds the number of allowed characters for a filename", DIR_NAME_TOO_LONG ),
+    ERR_ENTRY( "A long file name entry has an invalid sequence number", DIR_INVALID_LFN_ENTRY ),
 
     #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
         ERR_ENTRY( "An invalid Unicode character was provided!", UNICODE_INVALID_CODE ),
