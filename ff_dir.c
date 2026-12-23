@@ -375,6 +375,7 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
     #if ( ffconfigLFN_SUPPORT != 0 )
         #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
             FF_T_WCHAR * pcCurPtr; /* Pointer to store a LFN. */
+
             /* The last element of pcFileName, kept for the terminating null.
              * FF_T_WCHAR is wider than a byte, so use the element count. */
             FF_T_WCHAR * pcLastPtr = pxDirEntry->pcFileName + ffconfigMAX_FILENAME - 1;
