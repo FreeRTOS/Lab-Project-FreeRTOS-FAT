@@ -32,56 +32,56 @@
 
 
 #ifndef _FF_FORMAT_H_
-    #define _FF_FORMAT_H_
+#define _FF_FORMAT_H_
 
-    #ifdef  __cplusplus
+#ifdef  __cplusplus
     extern "C" {
-    #endif
+#endif
 
 
-    #ifndef PLUS_FAT_H
-        #error this header will be included from "ff_headers.h"
-    #endif
+#ifndef PLUS_FAT_H
+    #error this header will be included from "ff_headers.h"
+#endif
 
 /*---------- PROTOTYPES */
 /* PUBLIC (Interfaces): */
 
-    typedef enum _FF_SizeType
-    {
-        eSizeIsQuota,   /* Assign a quotum (sum of xSizes is free, all disk space will be allocated) */
-        eSizeIsPercent, /* Assign a percentage of the available space (sum of xSizes must be <= 100) */
-        eSizeIsSectors, /* Assign fixed number of sectors (sum of xSizes must be < ulSectorCount) */
-    } eSizeType_t;
+typedef enum _FF_SizeType
+{
+    eSizeIsQuota,       /* Assign a quotum (sum of xSizes is free, all disk space will be allocated) */
+    eSizeIsPercent,     /* Assign a percentage of the available space (sum of xSizes must be <= 100) */
+    eSizeIsSectors,     /* Assign fixed number of sectors (sum of xSizes must be < ulSectorCount) */
+} eSizeType_t;
 
-    typedef struct _FF_PartitionParameters
-    {
-        uint32_t ulSectorCount;                      /* Total number of sectors on the disk, including hidden/reserved */
+typedef struct _FF_PartitionParameters
+{
+    uint32_t ulSectorCount;                          /* Total number of sectors on the disk, including hidden/reserved */
                                                      /* Must be obtained from the block driver */
-        uint32_t ulHiddenSectors;                    /* Keep at least these initial sectors free  */
-        uint32_t ulInterSpace;                       /* Number of sectors to keep free between partitions (when 0 -> 2048) */
-        BaseType_t xSizes[ ffconfigMAX_PARTITIONS ]; /* E.g. 80, 20, 0, 0 (see eSizeType) */
-        BaseType_t xPrimaryCount;                    /* The number of partitions that must be "primary" */
-        eSizeType_t eSizeType;
-    } FF_PartitionParameters_t;
+    uint32_t ulHiddenSectors;                        /* Keep at least these initial sectors free  */
+    uint32_t ulInterSpace;                           /* Number of sectors to keep free between partitions (when 0 -> 2048) */
+    BaseType_t xSizes[ ffconfigMAX_PARTITIONS ];     /* E.g. 80, 20, 0, 0 (see eSizeType) */
+    BaseType_t xPrimaryCount;                        /* The number of partitions that must be "primary" */
+    eSizeType_t eSizeType;
+} FF_PartitionParameters_t;
 
-    FF_Error_t FF_Partition( FF_Disk_t * pxDisk,
-                             FF_PartitionParameters_t * pParams );
+FF_Error_t FF_Partition( FF_Disk_t * pxDisk,
+                         FF_PartitionParameters_t * pParams );
 
-    FF_Error_t FF_Format( FF_Disk_t * pxDisk,
+FF_Error_t FF_Format( FF_Disk_t * pxDisk,
+                      BaseType_t xPartitionNumber,
+                      BaseType_t xPreferFAT16,
+                      BaseType_t xSmallClusters );
+
+FF_Error_t FF_FormatDisk( FF_Disk_t * pxDisk,
                           BaseType_t xPartitionNumber,
                           BaseType_t xPreferFAT16,
-                          BaseType_t xSmallClusters );
-
-    FF_Error_t FF_FormatDisk( FF_Disk_t * pxDisk,
-                              BaseType_t xPartitionNumber,
-                              BaseType_t xPreferFAT16,
-                              BaseType_t xSmallClusters,
-                              const char * pcVolumeName );
+                          BaseType_t xSmallClusters,
+                          const char * pcVolumeName );
 
 /* Private : */
 
-    #ifdef  __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef  __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* ifndef _FF_FORMAT_H_ */

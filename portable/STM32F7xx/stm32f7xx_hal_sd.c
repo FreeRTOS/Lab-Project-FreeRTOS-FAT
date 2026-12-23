@@ -211,10 +211,10 @@
  * @brief  SDMMC Static flags, Timeout, FIFO Address
  */
     #define SDMMC_STATIC_FLAGS                                                      \
-    ( ( uint32_t ) ( SDIO_FLAG_CCRCFAIL | SDIO_FLAG_DCRCFAIL | SDIO_FLAG_CTIMEOUT | \
-                     SDIO_FLAG_DTIMEOUT | SDIO_FLAG_TXUNDERR | SDIO_FLAG_RXOVERR |  \
-                     SDIO_FLAG_CMDREND | SDIO_FLAG_CMDSENT | SDIO_FLAG_DATAEND |    \
-                     SDIO_FLAG_DBCKEND ) )
+        ( ( uint32_t ) ( SDIO_FLAG_CCRCFAIL | SDIO_FLAG_DCRCFAIL | SDIO_FLAG_CTIMEOUT | \
+                         SDIO_FLAG_DTIMEOUT | SDIO_FLAG_TXUNDERR | SDIO_FLAG_RXOVERR |  \
+                         SDIO_FLAG_CMDREND | SDIO_FLAG_CMDSENT | SDIO_FLAG_DATAEND |    \
+                         SDIO_FLAG_DBCKEND ) )
 
     #define SDMMC_CMD0TIMEOUT               ( ( uint32_t ) 0x00010000 )
 
@@ -461,15 +461,15 @@
         tmpinit.ClockBypass = SDIO_CLOCK_BYPASS_DISABLE;
         tmpinit.ClockPowerSave = SDIO_CLOCK_POWER_SAVE_DISABLE;
         #if ( BUS_4BITS != 0 )
-        {
-            #warning Four bits
-            tmpinit.BusWide = SDIO_BUS_WIDE_4B;
-        }
+            {
+                #warning Four bits
+                tmpinit.BusWide = SDIO_BUS_WIDE_4B;
+            }
         #else
-        {
-            #warning One bit
-            tmpinit.BusWide = SDIO_BUS_WIDE_1B;
-        }
+            {
+                #warning One bit
+                tmpinit.BusWide = SDIO_BUS_WIDE_1B;
+            }
         #endif
         tmpinit.HardwareFlowControl = SDIO_HARDWARE_FLOW_CONTROL_DISABLE;
         tmpinit.ClockDiv = SDIO_INIT_CLK_DIV;

@@ -154,60 +154,60 @@
  ******************************************************************************/
 
 #ifndef SDPS_H_
-    #define SDPS_H_
+#define SDPS_H_
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    #include "xil_printf.h"
-    #include "xil_cache.h"
-    #include "xstatus.h"
-    #include "xsdps_hw.h"
-    #include "xplatform_info.h"
-    #include <string.h>
+#include "xil_printf.h"
+#include "xil_cache.h"
+#include "xstatus.h"
+#include "xsdps_hw.h"
+#include "xplatform_info.h"
+#include <string.h>
 
 /************************** Constant Definitions *****************************/
 
-    #define XSDPS_CT_ERROR      0x2L        /**< Command timeout flag */
-    #define MAX_TUNING_COUNT    40U         /**< Maximum Tuning count */
-    #define MAX_TIMEOUT         0x1FFFFFFFU /**< Maximum Timeout */
+#define XSDPS_CT_ERROR      0x2L            /**< Command timeout flag */
+#define MAX_TUNING_COUNT    40U             /**< Maximum Tuning count */
+#define MAX_TIMEOUT         0x1FFFFFFFU     /**< Maximum Timeout */
 
 /**************************** Type Definitions *******************************/
 
-    typedef void (* XSdPs_ConfigTap) ( u32 Bank,
-                                       u32 DeviceId,
-                                       u32 CardType );
+typedef void (* XSdPs_ConfigTap) ( u32 Bank,
+                                   u32 DeviceId,
+                                   u32 CardType );
 
 /**
  * This typedef contains configuration information for the device.
  */
-    typedef struct
-    {
-        u16 DeviceId;       /**< Unique ID  of device */
-        u32 BaseAddress;    /**< Base address of the device */
-        u32 InputClockHz;   /**< Input clock frequency */
-        u32 CardDetect;     /**< Card Detect */
-        u32 WriteProtect;   /**< Write Protect */
-        u32 BusWidth;       /**< Bus Width */
-        u32 BankNumber;     /**< MIO Bank selection for SD */
-        u32 HasEMIO;        /**< If SD is connected to EMIO */
-        u8 IsCacheCoherent; /**< If SD is Cache Coherent or not */
-    } XSdPs_Config;
+typedef struct
+{
+    u16 DeviceId;           /**< Unique ID  of device */
+    u32 BaseAddress;        /**< Base address of the device */
+    u32 InputClockHz;       /**< Input clock frequency */
+    u32 CardDetect;         /**< Card Detect */
+    u32 WriteProtect;       /**< Write Protect */
+    u32 BusWidth;           /**< Bus Width */
+    u32 BankNumber;         /**< MIO Bank selection for SD */
+    u32 HasEMIO;            /**< If SD is connected to EMIO */
+    u8 IsCacheCoherent;     /**< If SD is Cache Coherent or not */
+} XSdPs_Config;
 
 /* ADMA2 32-Bit descriptor table */
-    typedef struct
-    {
-        u16 Attribute; /**< Attributes of descriptor */
-        u16 Length;    /**< Length of current dma transfer */
-        u32 Address;   /**< Address of current dma transfer */
-        #ifdef __ICCARM__
-        #pragma data_alignment = 32
-    } XSdPs_Adma2Descriptor32;
-        #else
-    }
-    __attribute__( ( __packed__ ) ) XSdPs_Adma2Descriptor32;
-    #endif
+typedef struct
+{
+    u16 Attribute;     /**< Attributes of descriptor */
+    u16 Length;        /**< Length of current dma transfer */
+    u32 Address;       /**< Address of current dma transfer */
+    #ifdef __ICCARM__
+    #pragma data_alignment = 32
+} XSdPs_Adma2Descriptor32;
+    #else
+}
+__attribute__( ( __packed__ ) ) XSdPs_Adma2Descriptor32;
+#endif
 
 /* ADMA2 64-Bit descriptor table */
 typedef struct
@@ -221,7 +221,7 @@ typedef struct
     #else
 }
 __attribute__( ( __packed__ ) ) XSdPs_Adma2Descriptor64;
-    #endif
+#endif
 
 /**
  * The XSdPs driver instance data. The user is required to allocate a
@@ -289,7 +289,7 @@ s32 XSdPs_Get_Mmc_ExtCsd( XSdPs * InstancePtr,
 s32 XSdPs_Set_Mmc_ExtCsd( XSdPs * InstancePtr,
                           u32 Arg );
 void XSdPs_Idle( XSdPs * InstancePtr );
-    #if defined( ARMR5 ) || defined( __aarch64__ ) || defined( ARMA53_32 ) || defined( __MICROBLAZE__ )
+#if defined( ARMR5 ) || defined( __aarch64__ ) || defined( ARMA53_32 ) || defined( __MICROBLAZE__ )
     void XSdPs_Identify_UhsMode( XSdPs * InstancePtr,
                                  u8 * ReadBuff );
     void XSdPs_ddr50_tapdelay( u32 Bank,
@@ -301,7 +301,7 @@ void XSdPs_Idle( XSdPs * InstancePtr );
     void XSdPs_sdr104_hs200_tapdelay( u32 Bank,
                                       u32 DeviceId,
                                       u32 CardType );
-    #endif /* if defined( ARMR5 ) || defined( __aarch64__ ) || defined( ARMA53_32 ) || defined( __MICROBLAZE__ ) */
+#endif /* if defined( ARMR5 ) || defined( __aarch64__ ) || defined( ARMA53_32 ) || defined( __MICROBLAZE__ ) */
 
 /* Make sure that the stored status is in ulSDInterruptStatus[] is cleared.
  * ulMask are the status bits that should come high: either CC or CC|TC. */
@@ -322,9 +322,9 @@ u32 XSdPs_ReadStatus( XSdPs * InstancePtr );
 u32 UNSTUFF_BITS( u32 * ulResponse,
                   int iFirst,
                   int iSize );
-    #ifdef __cplusplus
-}
-    #endif
+#ifdef __cplusplus
+    }
+#endif
 
 #endif /* SDPS_H_ */
 /** @} */

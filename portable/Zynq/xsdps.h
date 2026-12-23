@@ -127,114 +127,114 @@
 
 
 #ifndef SDPS_H_
-    #define SDPS_H_
+#define SDPS_H_
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    #include "xstatus.h"
-    #include "xsdps_hw.h"
-    #include <string.h>
+#include "xstatus.h"
+#include "xsdps_hw.h"
+#include <string.h>
 
 /************************** Constant Definitions *****************************/
 
-    #define XSDPS_CT_ERROR    0x2U /**< Command timeout flag */
+#define XSDPS_CT_ERROR    0x2U     /**< Command timeout flag */
 
 /**************************** Type Definitions *******************************/
 
 /**
  * This typedef contains configuration information for the device.
  */
-    typedef struct
-    {
-        u16 DeviceId;     /**< Unique ID  of device */
-        u32 BaseAddress;  /**< Base address of the device */
-        u32 InputClockHz; /**< Input clock frequency */
-        u32 CardDetect;   /**< Card Detect */
-        u32 WriteProtect; /**< Write Protect */
-    } XSdPs_Config;
+typedef struct
+{
+    u16 DeviceId;         /**< Unique ID  of device */
+    u32 BaseAddress;      /**< Base address of the device */
+    u32 InputClockHz;     /**< Input clock frequency */
+    u32 CardDetect;       /**< Card Detect */
+    u32 WriteProtect;     /**< Write Protect */
+} XSdPs_Config;
 
 /* ADMA2 descriptor table */
-    typedef struct
-    {
-        u16 Attribute; /**< Attributes of descriptor */
-        u16 Length;    /**< Length of current dma transfer */
-        u32 Address;   /**< Address of current dma transfer */
-    } XSdPs_Adma2Descriptor;
+typedef struct
+{
+    u16 Attribute;     /**< Attributes of descriptor */
+    u16 Length;        /**< Length of current dma transfer */
+    u32 Address;       /**< Address of current dma transfer */
+} XSdPs_Adma2Descriptor;
 
 /**
  * The XSdPs driver instance data. The user is required to allocate a
  * variable of this type for every SD device in the system. A pointer
  * to a variable of this type is then passed to the driver API functions.
  */
-    typedef struct
-    {
-        XSdPs_Config Config;   /**< Configuration structure */
-        u32 IsReady;           /**< Device is initialized and ready */
-        u32 Host_Caps;         /**< Capabilities of host controller */
-        u32 Host_CapsExt;      /**< Extended Capabilities */
-        u32 HCS;               /**< High capacity support in card */
-        u8 CardType;           /**< Type of card - SD/MMC/eMMC */
-        u8 Card_Version;       /**< Card version */
-        u8 HC_Version;         /**< Host controller version */
-        u8 BusWidth;           /**< Current operating bus width */
-        u32 BusSpeed;          /**< Current operating bus speed */
-        u8 Switch1v8;          /**< 1.8V Switch support */
-        u32 CardID[ 4 ];       /**< Card ID Register */
-        u32 RelCardAddr;       /**< Relative Card Address */
-        u32 CardSpecData[ 4 ]; /**< Card Specific Data Register */
-        u32 SdCardConfig;      /**< Sd Card Configuration Register */
-        /**< ADMA Descriptors */
-        #ifdef __ICCARM__
-        #pragma data_alignment = 32
-            XSdPs_Adma2Descriptor Adma2_DescrTbl[ 32 ];
-        #pragma data_alignment = 4
-        #else
-            XSdPs_Adma2Descriptor Adma2_DescrTbl[ 32 ] __attribute__( ( aligned( 32 ) ) );
-        #endif
-    } XSdPs;
+typedef struct
+{
+    XSdPs_Config Config;       /**< Configuration structure */
+    u32 IsReady;               /**< Device is initialized and ready */
+    u32 Host_Caps;             /**< Capabilities of host controller */
+    u32 Host_CapsExt;          /**< Extended Capabilities */
+    u32 HCS;                   /**< High capacity support in card */
+    u8 CardType;               /**< Type of card - SD/MMC/eMMC */
+    u8 Card_Version;           /**< Card version */
+    u8 HC_Version;             /**< Host controller version */
+    u8 BusWidth;               /**< Current operating bus width */
+    u32 BusSpeed;              /**< Current operating bus speed */
+    u8 Switch1v8;              /**< 1.8V Switch support */
+    u32 CardID[ 4 ];           /**< Card ID Register */
+    u32 RelCardAddr;           /**< Relative Card Address */
+    u32 CardSpecData[ 4 ];     /**< Card Specific Data Register */
+    u32 SdCardConfig;          /**< Sd Card Configuration Register */
+    /**< ADMA Descriptors */
+    #ifdef __ICCARM__
+    #pragma data_alignment = 32
+        XSdPs_Adma2Descriptor Adma2_DescrTbl[ 32 ];
+    #pragma data_alignment = 4
+    #else
+        XSdPs_Adma2Descriptor Adma2_DescrTbl[ 32 ] __attribute__( ( aligned( 32 ) ) );
+    #endif
+} XSdPs;
 
 /***************** Macros (Inline Functions) Definitions *********************/
 
 /************************** Function Prototypes ******************************/
-    XSdPs_Config * XSdPs_LookupConfig( u16 DeviceId );
-    s32 XSdPs_CfgInitialize( XSdPs * InstancePtr,
-                             XSdPs_Config * ConfigPtr,
-                             u32 EffectiveAddr );
-    s32 XSdPs_SdCardInitialize( XSdPs * InstancePtr );
-    s32 XSdPs_ReadPolled( XSdPs * InstancePtr,
-                          u32 Arg,
-                          u32 BlkCnt,
-                          u8 * Buff );
-    s32 XSdPs_WritePolled( XSdPs * InstancePtr,
-                           u32 Arg,
-                           u32 BlkCnt,
-                           const u8 * Buff );
-    s32 XSdPs_SetBlkSize( XSdPs * InstancePtr,
-                          u16 BlkSize );
-    s32 XSdPs_Select_Card( XSdPs * InstancePtr );
-    s32 XSdPs_Change_ClkFreq( XSdPs * InstancePtr,
-                              u32 SelFreq );
-    s32 XSdPs_Change_BusWidth( XSdPs * InstancePtr );
-    s32 XSdPs_Change_BusSpeed( XSdPs * InstancePtr );
-    s32 XSdPs_Get_BusWidth( XSdPs * InstancePtr,
-                            u8 * SCR );
-    s32 XSdPs_Get_BusSpeed( XSdPs * InstancePtr,
-                            u8 * ReadBuff );
-    s32 XSdPs_Pullup( XSdPs * InstancePtr );
-    s32 XSdPs_MmcCardInitialize( XSdPs * InstancePtr );
-    s32 XSdPs_CardInitialize( XSdPs * InstancePtr );
-    s32 XSdPs_Get_Mmc_ExtCsd( XSdPs * InstancePtr,
-                              u8 * ReadBuff );
+XSdPs_Config * XSdPs_LookupConfig( u16 DeviceId );
+s32 XSdPs_CfgInitialize( XSdPs * InstancePtr,
+                         XSdPs_Config * ConfigPtr,
+                         u32 EffectiveAddr );
+s32 XSdPs_SdCardInitialize( XSdPs * InstancePtr );
+s32 XSdPs_ReadPolled( XSdPs * InstancePtr,
+                      u32 Arg,
+                      u32 BlkCnt,
+                      u8 * Buff );
+s32 XSdPs_WritePolled( XSdPs * InstancePtr,
+                       u32 Arg,
+                       u32 BlkCnt,
+                       const u8 * Buff );
+s32 XSdPs_SetBlkSize( XSdPs * InstancePtr,
+                      u16 BlkSize );
+s32 XSdPs_Select_Card( XSdPs * InstancePtr );
+s32 XSdPs_Change_ClkFreq( XSdPs * InstancePtr,
+                          u32 SelFreq );
+s32 XSdPs_Change_BusWidth( XSdPs * InstancePtr );
+s32 XSdPs_Change_BusSpeed( XSdPs * InstancePtr );
+s32 XSdPs_Get_BusWidth( XSdPs * InstancePtr,
+                        u8 * SCR );
+s32 XSdPs_Get_BusSpeed( XSdPs * InstancePtr,
+                        u8 * ReadBuff );
+s32 XSdPs_Pullup( XSdPs * InstancePtr );
+s32 XSdPs_MmcCardInitialize( XSdPs * InstancePtr );
+s32 XSdPs_CardInitialize( XSdPs * InstancePtr );
+s32 XSdPs_Get_Mmc_ExtCsd( XSdPs * InstancePtr,
+                          u8 * ReadBuff );
 /* Wait for Command/Transfer Complete. */
-    s32 XSdPs_Wait_For( XSdPs * InstancePtr,
-                        u32 Mask,
-                        u32 Wait );
+s32 XSdPs_Wait_For( XSdPs * InstancePtr,
+                    u32 Mask,
+                    u32 Wait );
 
-    #ifdef __cplusplus
-}
-    #endif
+#ifdef __cplusplus
+    }
+#endif
 
 #endif /* SD_H_ */
 /** @} */

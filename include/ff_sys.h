@@ -46,63 +46,63 @@
  */
 
 #ifndef FF_SYS_H
-    #define FF_SYS_H
+#define FF_SYS_H
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    typedef struct FILE_SUB_SYSTEM
-    {
-        char pcPath[ 16 ];
-        BaseType_t xPathlen;
-        FF_IOManager_t * pxManager;
-    } FF_SubSystem_t;
+typedef struct FILE_SUB_SYSTEM
+{
+    char pcPath[ 16 ];
+    BaseType_t xPathlen;
+    FF_IOManager_t * pxManager;
+} FF_SubSystem_t;
 
-    typedef struct FF_DIR_HANDLER
+typedef struct FF_DIR_HANDLER
+{
+    union
     {
-        union
+        struct
         {
-            struct
-            {
-                unsigned
-                    bEndOfDir : 1,
-                    bFirstCalled : 1,
-                    bIsValid : 1,
-                    bAddDotEntries : 2;
-            } bits;
-            unsigned uFlags;
-        } u;
+            unsigned
+                bEndOfDir : 1,
+                bFirstCalled : 1,
+                bIsValid : 1,
+                bAddDotEntries : 2;
+        } bits;
+        unsigned uFlags;
+    } u;
 
-        /*
-         * path will contain the relative path. It will be used when calling +FAT functions
-         * like FF_FindFirst() / FF_FindNext()
-         * For instance, for "/flash/etc" path will become "/etc"
-         */
-        const char * pcPath;
-        FF_IOManager_t * pxManager; /* Will point to handler of this partition. */
-        BaseType_t xFSIndex;        /* The index of this entry, where 0 always means: the root system. */
-    } FF_DirHandler_t;
+    /*
+     * path will contain the relative path. It will be used when calling +FAT functions
+     * like FF_FindFirst() / FF_FindNext()
+     * For instance, for "/flash/etc" path will become "/etc"
+     */
+    const char * pcPath;
+    FF_IOManager_t * pxManager;     /* Will point to handler of this partition. */
+    BaseType_t xFSIndex;            /* The index of this entry, where 0 always means: the root system. */
+} FF_DirHandler_t;
 
 /*
  * Initialise (clear) the file system table
  * This will also called by FF_FS_Add()
  */
-    void FF_FS_Init( void );
+void FF_FS_Init( void );
 
 /*
  * Add a file system
  * The path must be absolute, e.g. start with a slash
  * The second argument is the FF_Disk_t structure that is handling the driver
  */
-    int FF_FS_Add( const char * pcPath,
-                   FF_Disk_t * pxDisk );
+int FF_FS_Add( const char * pcPath,
+               FF_Disk_t * pxDisk );
 
 /*
  * Remove a file system
  * which ws earlier added by ff_fs_ad()
  */
-    void FF_FS_Remove( const char * pcPath );
+void FF_FS_Remove( const char * pcPath );
 
 /*
  * Internally used by ff_stdio:
@@ -110,24 +110,24 @@
  *
  * FF_FS_Find() will find a ff_dir_handler for a given path
  */
-    int FF_FS_Find( const char * pcPath,
-                    FF_DirHandler_t * pxHandler );
+int FF_FS_Find( const char * pcPath,
+                FF_DirHandler_t * pxHandler );
 
 /*
  * For internal use:
  * Get the file system information, based on an index
  */
-    int FF_FS_Get( int iIndex,
-                   FF_SubSystem_t * pxSystem );
+int FF_FS_Get( int iIndex,
+               FF_SubSystem_t * pxSystem );
 
 /*
  * Returns the number of registered
  * file systems
  */
-    int FF_FS_Count( void );
+int FF_FS_Count( void );
 
-    #ifdef __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* FF_SYS_H */

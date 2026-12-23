@@ -30,13 +30,13 @@
  **/
 
 #ifndef _FF_LOCKING_H_
-    #define _FF_LOCKING_H_
+#define _FF_LOCKING_H_
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    #include <stdlib.h>
+#include <stdlib.h>
 
 /*---------- PROTOTYPES (in order of appearance). */
 
@@ -44,51 +44,51 @@
 
 
 /* PRIVATE: */
-    void FF_PendSemaphore( void * pSemaphore );
-    BaseType_t FF_TrySemaphore( void * pSemaphore,
-                                uint32_t TimeMs );
-    void FF_ReleaseSemaphore( void * pSemaphore );
-    void FF_Sleep( uint32_t TimeMs );
+void FF_PendSemaphore( void * pSemaphore );
+BaseType_t FF_TrySemaphore( void * pSemaphore,
+                            uint32_t TimeMs );
+void FF_ReleaseSemaphore( void * pSemaphore );
+void FF_Sleep( uint32_t TimeMs );
 
 /* Create an event group and bind it to an I/O manager. */
-    BaseType_t FF_CreateEvents( FF_IOManager_t * pxIOManager );
+BaseType_t FF_CreateEvents( FF_IOManager_t * pxIOManager );
 
 /* Delete an event group. */
-    void FF_DeleteEvents( FF_IOManager_t * pxIOManager );
+void FF_DeleteEvents( FF_IOManager_t * pxIOManager );
 
 /* Get a lock on all DIR operations for a given I/O manager. */
-    void FF_LockDirectory( FF_IOManager_t * pxIOManager );
+void FF_LockDirectory( FF_IOManager_t * pxIOManager );
 
 /* Release the lock on all DIR operations. */
-    void FF_UnlockDirectory( FF_IOManager_t * pxIOManager );
+void FF_UnlockDirectory( FF_IOManager_t * pxIOManager );
 
 /* Get a lock on all FAT operations for a given I/O manager. */
-    void FF_LockFAT( FF_IOManager_t * pxIOManager );
+void FF_LockFAT( FF_IOManager_t * pxIOManager );
 
 /* Release the lock on all FAT operations. */
-    void FF_UnlockFAT( FF_IOManager_t * pxIOManager );
+void FF_UnlockFAT( FF_IOManager_t * pxIOManager );
 
 /* Called from FF_GetBuffer() as long as no buffer is available. */
-    BaseType_t FF_BufferWait( FF_IOManager_t * pxIOManager,
-                              uint32_t xWaitMS );
+BaseType_t FF_BufferWait( FF_IOManager_t * pxIOManager,
+                          uint32_t xWaitMS );
 
 /* Called from FF_ReleaseBuffer(). */
-    void FF_BufferProceed( FF_IOManager_t * pxIOManager );
+void FF_BufferProceed( FF_IOManager_t * pxIOManager );
 
 /* Check if the current task already has locked the FAT. */
-    int FF_Has_Lock( FF_IOManager_t * pxIOManager,
-                     uint32_t aBits );
+int FF_Has_Lock( FF_IOManager_t * pxIOManager,
+                 uint32_t aBits );
 
 /*
  * Throw a configASSERT() in case the FAT has not been locked
  * by this task.
  */
 /* _HT_ This function is only necessary while testing. */
-    void FF_Assert_Lock( FF_IOManager_t * pxIOManager,
-                         uint32_t aBits );
+void FF_Assert_Lock( FF_IOManager_t * pxIOManager,
+                     uint32_t aBits );
 
-    #ifdef __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* _FF_LOCKING_H_ */
