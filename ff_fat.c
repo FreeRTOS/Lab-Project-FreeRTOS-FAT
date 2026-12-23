@@ -1306,7 +1306,17 @@ uint32_t FF_GetChainLength( FF_IOManager_t * pxIOManager,
             *pulEndOfChain = ulStartCluster;
         }
 
-        xError = FF_ReleaseFATBuffers( pxIOManager, &xFATBuffers );
+        {
+            FF_Error_t xTempError;
+
+            xTempError = FF_ReleaseFATBuffers( pxIOManager, &xFATBuffers );
+
+            /* Keep an error from the walk rather than overwriting it. */
+            if( FF_isERR( xError ) == pdFALSE )
+            {
+                xError = xTempError;
+            }
+        }
     }
     FF_UnlockFAT( pxIOManager );
 
