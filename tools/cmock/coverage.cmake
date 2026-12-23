@@ -18,6 +18,7 @@ execute_process(
                  --initial
                  --capture
                  --rc branch_coverage=1
+                 --ignore-errors inconsistent
                  --output-file ${CMAKE_BINARY_DIR}/base_coverage.info
                  --include "*ff_*.c"
     )
@@ -41,6 +42,7 @@ endforeach()
 execute_process(
     COMMAND lcov --capture
                  --rc branch_coverage=1
+                 --ignore-errors inconsistent
                  --base-directory ${CMAKE_BINARY_DIR}
                  --directory ${CMAKE_BINARY_DIR}
                  --output-file ${CMAKE_BINARY_DIR}/second_coverage.info
