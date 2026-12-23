@@ -1281,11 +1281,11 @@ done:
 #define FF_GPT_HEAD_CRC                  0x10
 #define FF_GPT_HEAD_LENGTH               0x0C
 
-/* The UEFI specification fixes the minimum GPT header size at 92 bytes. The
- * 'HeaderSize' field is read from the disk and used as the byte count for the
- * header CRC, so it must be validated against this minimum and against the
- * sector buffer size before use. */
+/* The UEFI specification fixes the minimum GPT header size at 92 bytes. */
 #define FF_GPT_HEAD_MIN_LENGTH           92U
+
+/* The UEFI specification fixes the minimum GPT partition entry size at 128 bytes. */
+#define FF_GPT_ENTRY_MIN_SIZE            128U
 
 static FF_Error_t FF_GetEfiPartitionEntry( FF_IOManager_t * pxIOManager,
                                            uint32_t ulPartitionNumber )
@@ -1337,12 +1337,12 @@ static FF_Error_t FF_GetEfiPartitionEntry( FF_IOManager_t * pxIOManager,
         ulGPTHeadCRC = FF_getLong( pxBuffer->pucBuffer, FF_GPT_HEAD_CRC );
         ulGPTHeadLength = FF_getLong( pxBuffer->pucBuffer, FF_GPT_HEAD_LENGTH );
 
-        /* 'ulGPTHeadLength' is read from the (untrusted) GPT header and is used
-         * below as the byte count for FF_GetCRC32() over the sector buffer. The
-         * buffer is exactly one sector (pxIOManager->usSectorSize bytes).
-         */
+        /* 'ulGPTHeadLength' and 'ulPartitionEntrySize' are both read from the
+         * (untrusted) GPT header. Verify their values against known minimums. */
         if( ( ulGPTHeadLength < FF_GPT_HEAD_MIN_LENGTH ) ||
-            ( ulGPTHeadLength > pxIOManager->usSectorSize ) )
+            ( ulGPTHeadLength > pxIOManager->usSectorSize ) ||
+            ( ulPartitionEntrySize < FF_GPT_ENTRY_MIN_SIZE ) ||
+            ( ulPartitionEntrySize > pxIOManager->usSectorSize ) )
         {
             xError = FF_ReleaseBuffer( pxIOManager, pxBuffer );
 

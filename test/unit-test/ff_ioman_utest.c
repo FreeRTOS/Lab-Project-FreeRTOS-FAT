@@ -1,7 +1,33 @@
 /*
- * Unit tests for partition enumeration in ff_ioman.c.
+ * FreeRTOS+FAT
+ * Copyright (C) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  * SPDX-License-Identifier: MIT
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * https://www.FreeRTOS.org
+ * https://github.com/FreeRTOS
+ *
+ */
+
+/*
+ * Unit tests for partition enumeration in ff_ioman.c.
  *
  * These tests focus on the extended/logical partition (EBR chain) walk in
  * FF_ParseExtended(), reached through the public FF_PartitionSearch() API.
@@ -378,6 +404,10 @@ void test_PartitionSearch_self_referential_chain_terminates( void )
  * ff_ioman.c. */
 #define GPT_HEAD_MIN_LENGTH            ( 92U )
 
+/* UEFI-mandated minimum GPT partition entry size, mirrors
+ * FF_GPT_ENTRY_MIN_SIZE in ff_ioman.c. */
+#define GPT_ENTRY_MIN_SIZE             ( 128U )
+
 static FF_Disk_t xTestDisk;
 
 /*
@@ -524,6 +554,152 @@ void test_Mount_gpt_header_length_at_sector_size_reaches_crc( void )
     FF_Error_t xError;
 
     prvBuildGptDisk( TEST_SECTOR_SIZE, 0x12345678U );
+
+    FF_GetCRC32_ExpectAnyArgsAndReturn( 0xDEADBEEFU );
+
+    pxIOManager = prvCreateMountableDisk();
+    TEST_ASSERT_NOT_NULL( pxIOManager );
+
+    xError = FF_Mount( &xTestDisk, 0 );
+
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_HEX32( FF_ERR_IOMAN_GPT_HEADER_CORRUPT, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*-----------------------------------------------------------*/
+/* Partition entry size validation in FF_GetEfiPartitionEntry(). */
+/*                                                            */
+/* The 'SizeOfPartitionEntry' field (offset 0x54) is also     */
+/* disk-controlled, and is used as a divisor when locating the */
+/* requested entry: zero divides by zero directly, and a value */
+/* larger than a sector makes the inner division evaluate to   */
+/* zero so the remainder on the same line divides by zero too. */
+/* It must be bounded to [128, usSectorSize] before use.       */
+/*                                                            */
+/* As above, FF_GetCRC32() is left without an expectation in   */
+/* the rejection tests, so CMock fails the test if the header  */
+/* is accepted and processing continues past the bounds check. */
+/*-----------------------------------------------------------*/
+
+/*
+ * As prvBuildGptDisk(), but the caller chooses 'SizeOfPartitionEntry' rather
+ * than it being fixed at the 128-byte UEFI minimum.
+ */
+static void prvBuildGptDiskEntrySize( uint32_t ulHeaderLength,
+                                      uint32_t ulHeaderCrc,
+                                      uint32_t ulEntrySize )
+{
+    uint8_t * pucHeader;
+
+    prvBuildGptDisk( ulHeaderLength, ulHeaderCrc );
+
+    pucHeader = prvSector( GPT_HEADER_SECTOR );
+    prvPutLong( pucHeader, GPT_OFF_HEAD_ENTRY_SIZE, ulEntrySize );
+}
+
+/*
+ * A 'SizeOfPartitionEntry' of zero is used directly as a divisor, so it must be
+ * rejected as an invalid format before the entry arithmetic runs.
+ */
+void test_Mount_gpt_entry_size_zero_is_rejected( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvBuildGptDiskEntrySize( GPT_HEAD_MIN_LENGTH, 0x12345678U, 0U );
+
+    pxIOManager = prvCreateMountableDisk();
+    TEST_ASSERT_NOT_NULL( pxIOManager );
+
+    xError = FF_Mount( &xTestDisk, 0 );
+
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_HEX32( FF_ERR_IOMAN_INVALID_FORMAT, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * A 'SizeOfPartitionEntry' larger than the sector size makes the inner division
+ * evaluate to zero, so the remainder on the same line divides by zero. It must
+ * be rejected as well.
+ */
+void test_Mount_gpt_entry_size_oversized_is_rejected( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvBuildGptDiskEntrySize( GPT_HEAD_MIN_LENGTH, 0x12345678U, TEST_SECTOR_SIZE + 1U );
+
+    pxIOManager = prvCreateMountableDisk();
+    TEST_ASSERT_NOT_NULL( pxIOManager );
+
+    xError = FF_Mount( &xTestDisk, 0 );
+
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_HEX32( FF_ERR_IOMAN_INVALID_FORMAT, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: one byte below the UEFI minimum entry size must be rejected.
+ */
+void test_Mount_gpt_entry_size_below_minimum_is_rejected( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvBuildGptDiskEntrySize( GPT_HEAD_MIN_LENGTH, 0x12345678U, GPT_ENTRY_MIN_SIZE - 1U );
+
+    pxIOManager = prvCreateMountableDisk();
+    TEST_ASSERT_NOT_NULL( pxIOManager );
+
+    xError = FF_Mount( &xTestDisk, 0 );
+
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_HEX32( FF_ERR_IOMAN_INVALID_FORMAT, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: the UEFI minimum entry size is in range, so the bounds check passes
+ * and the CRC is reached. With a mismatching (mocked) CRC the header is
+ * reported corrupt, proving a valid entry size is not rejected.
+ */
+void test_Mount_gpt_entry_size_at_minimum_reaches_crc( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvBuildGptDiskEntrySize( GPT_HEAD_MIN_LENGTH, 0x12345678U, GPT_ENTRY_MIN_SIZE );
+
+    FF_GetCRC32_ExpectAnyArgsAndReturn( 0xDEADBEEFU );
+
+    pxIOManager = prvCreateMountableDisk();
+    TEST_ASSERT_NOT_NULL( pxIOManager );
+
+    xError = FF_Mount( &xTestDisk, 0 );
+
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_HEX32( FF_ERR_IOMAN_GPT_HEADER_CORRUPT, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: an entry size exactly equal to the sector size is the largest
+ * in-range value, so it must also reach the CRC rather than be rejected.
+ */
+void test_Mount_gpt_entry_size_at_sector_size_reaches_crc( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvBuildGptDiskEntrySize( GPT_HEAD_MIN_LENGTH, 0x12345678U, TEST_SECTOR_SIZE );
 
     FF_GetCRC32_ExpectAnyArgsAndReturn( 0xDEADBEEFU );
 
