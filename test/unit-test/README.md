@@ -24,7 +24,7 @@ real, fed by an in-memory block device.
 | `include/` | Minimal `FreeRTOS.h`, `task.h`, `semphr.h`, `event_groups.h` stubs (types/macros only), shadowing the absent kernel headers. |
 | `ff_ioman_utest.c` | Unity tests for partition-table parsing in `ff_ioman.c`. |
 | `ff_fat_utest.c` | Unity tests for cluster chain walks in `ff_fat.c`, run against an in-memory FAT16 volume. |
-| `ff_dir_utest.c` | Unity tests for long file name parsing in `ff_dir.c`, run against an in-memory FAT16 volume. Built twice: `ff_dir_utest` (8-bit names) and `ff_dir_utf16_utest` (`ffconfigUNICODE_UTF16_SUPPORT`). |
+| `ff_dir_utest.c` | Unity tests for long file name parsing in `ff_dir.c`, run against an in-memory FAT16 volume. Built three times: `ff_dir_utest` (8-bit names), `ff_dir_utf8_utest` (`ffconfigUNICODE_UTF8_SUPPORT`) and `ff_dir_utf16_utest` (`ffconfigUNICODE_UTF16_SUPPORT`). |
 
 Shared CMake helpers live at the repository root under
 [`tools/cmock/`](../../tools/cmock): `create_test.cmake` (the

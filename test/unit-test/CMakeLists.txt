@@ -135,13 +135,14 @@ create_test( ff_fat_utest
              "ff_fat_real"
              "${FAT_TEST_INCLUDE_DIRS}" )
 
-# =====================  ff_dir_utest / ff_dir_utf16_utest  ====================
+# =====================  ff_dir_utest / ff_dir_utf8_utest / ff_dir_utf16_utest  =
 # Long file name parsing in ff_dir.c, run against an in-memory FAT16 volume.
 # The library sources are compiled for real so the volume is mounted and its
 # directory read through the library's own code; only the locking layer is
 # mocked. Long file names are only parsed with ffconfigLFN_SUPPORT, so it is on
-# in both builds. The same tests are built once with 8-bit names and once with
-# ffconfigUNICODE_UTF16_SUPPORT, which has its own name copy.
+# in every build. The same tests are built with 8-bit names, with
+# ffconfigUNICODE_UTF8_SUPPORT and with ffconfigUNICODE_UTF16_SUPPORT, as each
+# has its own name copy.
 set( ff_dir_sources
      ${MODULE_ROOT_DIR}/ff_dir.c
      ${MODULE_ROOT_DIR}/ff_fat.c
@@ -182,12 +183,26 @@ create_test( ff_dir_utf16_utest
              "ff_dir_utf16_real"
              "${FAT_TEST_INCLUDE_DIRS}" )
 
+create_real_library( ff_dir_utf8_real
+                     "${ff_dir_sources}"
+                     "${FAT_TEST_INCLUDE_DIRS}"
+                     ff_locking_mock )
+target_compile_definitions( ff_dir_utf8_real PUBLIC
+                            ffconfigLFN_SUPPORT=1
+                            ffconfigUNICODE_UTF8_SUPPORT=1 )
+
+create_test( ff_dir_utf8_utest
+             "${UNIT_TEST_DIR}/ff_dir_utest.c"
+             "libff_dir_utf8_real.a;-lff_locking_mock"
+             "ff_dir_utf8_real"
+             "${FAT_TEST_INCLUDE_DIRS}" )
+
 # ------------------------------------------------------------------------------
 # `coverage` target: run the tests and collect lcov data into coverage.info.
 # ------------------------------------------------------------------------------
 add_custom_target( coverage
     COMMAND ${CMAKE_COMMAND} -DCMAKE_BINARY_DIR=${CMAKE_BINARY_DIR}
             -P ${MODULE_ROOT_DIR}/tools/cmock/coverage.cmake
-    DEPENDS ${utest_name} ff_fat_utest ff_dir_utest ff_dir_utf16_utest
+    DEPENDS ${utest_name} ff_fat_utest ff_dir_utest ff_dir_utf16_utest ff_dir_utf8_utest
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     COMMENT "Running unit tests and collecting coverage" )

@@ -42,9 +42,15 @@
  * volume in memory, mounts it with FF_Mount() and reads its root directory
  * through the library's own code. Only the locking layer is mocked.
  *
- * This file is built twice, both times with ffconfigLFN_SUPPORT: as
- * ff_dir_utest with 8-bit names, and as ff_dir_utf16_utest with
- * ffconfigUNICODE_UTF16_SUPPORT. The UTF-16 build stores names as FF_T_WCHAR,
+ * A long name that does not fit in pcFileName is listed cut to fit, but is
+ * never matched by a lookup: FF_FindEntryInDir() compares the short name
+ * instead, so a different name sharing the same prefix cannot reach it.
+ *
+ * This file is built three times, each with ffconfigLFN_SUPPORT: as
+ * ff_dir_utest with 8-bit names, as ff_dir_utf8_utest with
+ * ffconfigUNICODE_UTF8_SUPPORT, and as ff_dir_utf16_utest with
+ * ffconfigUNICODE_UTF16_SUPPORT. The names used are ASCII, so the 8-bit and
+ * UTF-8 builds expect the same results. The UTF-16 build stores names as FF_T_WCHAR,
  * which is wchar_t, and the library assumes it is 2 bytes. Where wchar_t is
  * 4 bytes (Linux, macOS) names read from the disk do not compare, so that
  * build checks only termination, error codes and memory bounds.
@@ -229,11 +235,14 @@ static uint8_t prvShortNameChecksum( const uint8_t * pucShortName )
 }
 
 /*
- * Write one LFN entry at root index ulIndex with the given sequence byte. All
- * 13 characters are 'A', so the name has no terminator inside the entry.
+ * Write one LFN entry at root index ulIndex with the given sequence byte. The
+ * first ulChars of its 13 characters are 'A'. If fewer than 13, they are
+ * followed by the name's terminating null and then 0xFFFF padding, as the
+ * FAT specification lays out the last part of a name.
  */
-static void prvWriteLfnEntry( uint32_t ulIndex,
-                              uint8_t ucSequence )
+static void prvWriteLfnEntryChars( uint32_t ulIndex,
+                                   uint8_t ucSequence,
+                                   uint32_t ulChars )
 {
     static const uint8_t ucOffsets[ 13 ] =
     {
@@ -241,6 +250,7 @@ static void prvWriteLfnEntry( uint32_t ulIndex,
     };
     uint8_t * pucEntry = prvRootEntry( ulIndex );
     uint32_t i;
+    uint16_t usChar;
 
     memset( pucEntry, 0, DIRENT_SIZE );
     pucEntry[ FF_FAT_LFN_ORD ] = ucSequence;
@@ -249,8 +259,28 @@ static void prvWriteLfnEntry( uint32_t ulIndex,
 
     for( i = 0; i < 13U; i++ )
     {
-        prvPutShort( pucEntry, ucOffsets[ i ], ( uint16_t ) 'A' );
+        if( i < ulChars )
+        {
+            usChar = ( uint16_t ) 'A';
+        }
+        else if( i == ulChars )
+        {
+            usChar = 0x0000U;
+        }
+        else
+        {
+            usChar = 0xFFFFU;
+        }
+
+        prvPutShort( pucEntry, ucOffsets[ i ], usChar );
     }
+}
+
+/* Write one LFN entry whose 13 characters are all 'A'. */
+static void prvWriteLfnEntry( uint32_t ulIndex,
+                              uint8_t ucSequence )
+{
+    prvWriteLfnEntryChars( ulIndex, ucSequence, 13U );
 }
 
 /* Write the test file's short name entry at root index ulIndex. */
@@ -276,29 +306,41 @@ static void prvWriteFileWithSequence( uint8_t ucSequence )
 }
 
 /*
+ * A well-formed file whose long name is ulLength 'A' characters (1 to 260),
+ * followed by its short name entry.
+ */
+static void prvWriteFileWithNameLength( uint32_t ulLength )
+{
+    uint32_t ulEntries = ( ulLength + 12U ) / 13U;
+    uint32_t ulEntry;
+
+    /* LFN entries are stored last part first; the first one stored carries
+     * the 0x40 "last entry" flag and the end of the name. */
+    for( ulEntry = 0; ulEntry < ulEntries; ulEntry++ )
+    {
+        uint8_t ucSequence = ( uint8_t ) ( ulEntries - ulEntry );
+        uint32_t ulChars = 13U;
+
+        if( ulEntry == 0U )
+        {
+            ucSequence |= FF_FAT_LFN_LAST_ENTRY;
+            ulChars = ulLength - ( ( ulEntries - 1U ) * 13U );
+        }
+
+        prvWriteLfnEntryChars( ulEntry, ucSequence, ulChars );
+    }
+
+    prvWriteShortEntry( ulEntries );
+}
+
+/*
  * A well-formed file with the longest name the sequence number allows: 20 LFN
  * entries of 13 characters, 260 characters in all, followed by its short name
  * entry. That is longer than ffconfigMAX_FILENAME (129).
  */
 static void prvWriteFileWithLongestName( void )
 {
-    uint32_t ulEntry;
-
-    /* LFN entries are stored last part first; the first one stored carries
-     * the 0x40 "last entry" flag. */
-    for( ulEntry = 0; ulEntry < FF_FAT_LFN_MAX_ENTRIES; ulEntry++ )
-    {
-        uint8_t ucSequence = ( uint8_t ) ( FF_FAT_LFN_MAX_ENTRIES - ulEntry );
-
-        if( ulEntry == 0U )
-        {
-            ucSequence |= FF_FAT_LFN_LAST_ENTRY;
-        }
-
-        prvWriteLfnEntry( ulEntry, ucSequence );
-    }
-
-    prvWriteShortEntry( FF_FAT_LFN_MAX_ENTRIES );
+    prvWriteFileWithNameLength( FF_FAT_LFN_MAX_ENTRIES * 13U );
 }
 
 static FF_IOManager_t * prvMountVolume( void )
@@ -429,6 +471,19 @@ static void prvAssertTruncatedName( void )
     #endif
 }
 
+/* The last entry found holds a long name of ulLength characters. */
+static void prvAssertNameLength( size_t xLength )
+{
+    #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
+        if( TEST_NAMES_COMPARE )
+        {
+            TEST_ASSERT_EQUAL_size_t( xLength, wcslen( xGuarded.xDirEnt.pcFileName ) );
+        }
+    #else
+        TEST_ASSERT_EQUAL_size_t( xLength, strlen( xGuarded.xDirEnt.pcFileName ) );
+    #endif
+}
+
 /*-----------------------------------------------------------*/
 /* Unity fixtures.                                            */
 /*-----------------------------------------------------------*/
@@ -552,6 +607,51 @@ void test_FindFirst_longest_lfn_is_truncated( void )
     TEST_ASSERT_FALSE( FF_isERR( xError ) );
     TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, xGuarded.xDirEnt.ulObjectCluster );
     prvAssertTruncatedName();
+    TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * A name whose last LFN entry ends with a terminating null and 0xFFFF
+ * padding: the name is listed in full, and the padding is not copied.
+ */
+void test_FindFirst_lfn_with_padding_is_listed( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    /* 10 entries: the last holds 8 characters, a null and 4 padding. */
+    prvWriteFileWithNameLength( 125U );
+    pxIOManager = prvMountVolume();
+
+    xError = FF_FindFirst( pxIOManager, &xGuarded.xDirEnt, TEST_ROOT_PATH );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, xGuarded.xDirEnt.ulObjectCluster );
+    prvAssertNameLength( 125U );
+    TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: a name of ffconfigMAX_FILENAME - 1 characters fits in pcFileName
+ * and is listed in full.
+ */
+void test_FindFirst_lfn_at_limit_is_listed( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError;
+
+    prvWriteFileWithNameLength( ffconfigMAX_FILENAME - 1 );
+    pxIOManager = prvMountVolume();
+
+    xError = FF_FindFirst( pxIOManager, &xGuarded.xDirEnt, TEST_ROOT_PATH );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, xGuarded.xDirEnt.ulObjectCluster );
+    prvAssertNameLength( ffconfigMAX_FILENAME - 1 );
     TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
 
     ( void ) FF_DeleteIOManager( pxIOManager );
@@ -716,22 +816,139 @@ void test_FindEntryInDir_largest_encodable_lfn_count_falls_back_to_short_name( v
     ( void ) FF_DeleteIOManager( pxIOManager );
 }
 
+/* Look up a name of xLength 'A' characters in the root directory. */
+static uint32_t prvFindByLength( FF_IOManager_t * pxIOManager,
+                                 size_t xLength,
+                                 FF_Error_t * pxError )
+{
+    FF_FindParams_t xFindParams;
+
+    #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
+        FF_T_WCHAR pcName[ FF_FAT_LFN_MAX_ENTRIES * 13U + 1U ];
+    #else
+        char pcName[ FF_FAT_LFN_MAX_ENTRIES * 13U + 1U ];
+    #endif
+    size_t x;
+
+    for( x = 0; x < xLength; x++ )
+    {
+        pcName[ x ] = 'A';
+    }
+
+    pcName[ xLength ] = 0;
+
+    memset( &xFindParams, 0, sizeof( xFindParams ) );
+    xFindParams.ulDirCluster = pxIOManager->xPartition.ulRootDirCluster;
+
+    return FF_FindEntryInDir( pxIOManager, &xFindParams, pcName, 0x00,
+                              &xGuarded.xDirEnt, pxError );
+}
+
 /*
  * A valid 20-entry name is longer than pcFileName. Comparing it must not
- * write past pcFileName.
+ * write past pcFileName, and the file is still found by its short name.
  */
-void test_FindEntryInDir_longest_lfn_stays_in_bounds( void )
+void test_FindEntryInDir_longest_lfn_falls_back_to_short_name( void )
 {
     FF_IOManager_t * pxIOManager;
     FF_Error_t xError = FF_ERR_NONE;
+    uint32_t ulCluster;
 
     prvWriteFileWithLongestName();
     pxIOManager = prvMountVolume();
 
-    ( void ) prvFindTestFile( pxIOManager, &xError );
+    ulCluster = prvFindTestFile( pxIOManager, &xError );
 
     TEST_ASSERT_FALSE( FF_isERR( xError ) );
-    prvAssertTruncatedName();
+
+    if( TEST_NAMES_COMPARE )
+    {
+        TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, ulCluster );
+    }
+
+    TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * A long name that does not fit in pcFileName must not be matched by its
+ * truncated copy. Otherwise a lookup of a different name that shares the same
+ * first ffconfigMAX_FILENAME - 1 characters would reach this file.
+ */
+void test_FindEntryInDir_truncated_lfn_does_not_match( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError = FF_ERR_NONE;
+    uint32_t ulCluster;
+
+    prvWriteFileWithLongestName();
+    pxIOManager = prvMountVolume();
+
+    ulCluster = prvFindByLength( pxIOManager, ffconfigMAX_FILENAME - 1, &xError );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_UINT32( 0U, ulCluster );
+    TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: a long name of ffconfigMAX_FILENAME - 1 characters fits in
+ * pcFileName, so it is matched by its long name.
+ */
+void test_FindEntryInDir_lfn_at_limit_matches( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError = FF_ERR_NONE;
+    uint32_t ulCluster;
+
+    prvWriteFileWithNameLength( ffconfigMAX_FILENAME - 1 );
+    pxIOManager = prvMountVolume();
+
+    ulCluster = prvFindByLength( pxIOManager, ffconfigMAX_FILENAME - 1, &xError );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+
+    if( TEST_NAMES_COMPARE )
+    {
+        TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, ulCluster );
+    }
+
+    TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * Boundary: a long name one character too long for pcFileName is not matched
+ * by its first ffconfigMAX_FILENAME - 1 characters, but is still found by its
+ * short name.
+ */
+void test_FindEntryInDir_lfn_over_limit_matches_only_short_name( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_Error_t xError = FF_ERR_NONE;
+    uint32_t ulCluster;
+
+    prvWriteFileWithNameLength( ffconfigMAX_FILENAME );
+    pxIOManager = prvMountVolume();
+
+    ulCluster = prvFindByLength( pxIOManager, ffconfigMAX_FILENAME - 1, &xError );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_UINT32( 0U, ulCluster );
+
+    ulCluster = prvFindTestFile( pxIOManager, &xError );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+
+    if( TEST_NAMES_COMPARE )
+    {
+        TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, ulCluster );
+    }
+
     TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
 
     ( void ) FF_DeleteIOManager( pxIOManager );
