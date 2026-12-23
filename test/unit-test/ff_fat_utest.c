@@ -2,6 +2,8 @@
  * FreeRTOS+FAT
  * Copyright (C) 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
+ * SPDX-License-Identifier: MIT
+ *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of
  * this software and associated documentation files (the "Software"), to deal in
  * the Software without restriction, including without limitation the rights to
@@ -26,8 +28,6 @@
 
 /*
  * Unit tests for cluster chain walks in ff_fat.c.
- *
- * SPDX-License-Identifier: MIT
  *
  * These tests cover FF_GetChainLength(), which follows a cluster chain read
  * from the disk until it finds an end-of-chain marker. A chain that loops back
