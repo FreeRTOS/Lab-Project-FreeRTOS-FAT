@@ -109,12 +109,34 @@ create_test( ${utest_name}
              "${utest_dep_list}"
              "${test_include_directories}" )
 
+# =====================  ff_fat_utest  =========================================
+# Cluster chain walks in ff_fat.c, run against an in-memory FAT16 volume.
+# ff_fat.c, ff_ioman.c, ff_memory.c and ff_crc.c are compiled for real so the volume is
+# mounted and its FAT read through the library's own code; only the locking
+# layer is mocked.
+create_mock_list( ff_fat_mock
+                  "${MODULE_ROOT_DIR}/include/ff_locking.h"
+                  "${MODULE_ROOT_DIR}/tools/cmock/project.yml"
+                  "${FAT_TEST_INCLUDE_DIRS}"
+                  "" )
+
+create_real_library( ff_fat_real
+                     "${MODULE_ROOT_DIR}/ff_fat.c;${MODULE_ROOT_DIR}/ff_ioman.c;${MODULE_ROOT_DIR}/ff_memory.c;${MODULE_ROOT_DIR}/ff_crc.c"
+                     "${FAT_TEST_INCLUDE_DIRS}"
+                     ff_fat_mock )
+
+create_test( ff_fat_utest
+             "${UNIT_TEST_DIR}/ff_fat_utest.c"
+             "libff_fat_real.a;-lff_fat_mock"
+             "ff_fat_real"
+             "${FAT_TEST_INCLUDE_DIRS}" )
+
 # ------------------------------------------------------------------------------
 # `coverage` target: run the tests and collect lcov data into coverage.info.
 # ------------------------------------------------------------------------------
 add_custom_target( coverage
     COMMAND ${CMAKE_COMMAND} -DCMAKE_BINARY_DIR=${CMAKE_BINARY_DIR}
             -P ${MODULE_ROOT_DIR}/tools/cmock/coverage.cmake
-    DEPENDS ${utest_name}
+    DEPENDS ${utest_name} ff_fat_utest
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     COMMENT "Running unit tests and collecting coverage" )
