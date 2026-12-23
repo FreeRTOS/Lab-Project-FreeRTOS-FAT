@@ -170,6 +170,11 @@ create_real_library( ff_dir_utf16_real
 target_compile_definitions( ff_dir_utf16_real PUBLIC
                             ffconfigLFN_SUPPORT=1
                             ffconfigUNICODE_UTF16_SUPPORT=1 )
+# The UTF-16 code in ff_dir.c passes FF_T_WCHAR names through 'const char *'
+# casts. GCC 14 and later make -Wincompatible-pointer-types an error by
+# default, so keep it a warning for this build.
+target_compile_options( ff_dir_utf16_real PRIVATE
+                        -Wno-error=incompatible-pointer-types )
 
 create_test( ff_dir_utf16_utest
              "${UNIT_TEST_DIR}/ff_dir_utest.c"

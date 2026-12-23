@@ -109,7 +109,7 @@
 
 /* Upper bound on FF_FindNext() calls in a scan. The root holds at most one
  * file, so a scan that has not ended after this many calls is stalled. */
-#define TEST_MAX_FIND_CALLS      ( 8 )
+#define TEST_MAX_FIND_CALLS    ( 8 )
 
 static uint8_t ucVirtualDisk[ TEST_DISK_SECTORS * TEST_SECTOR_SIZE ];
 
@@ -680,6 +680,7 @@ void test_FindEntryInDir_zero_lfn_count_falls_back_to_short_name( void )
     {
         TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, ulCluster );
     }
+
     TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
 
     ( void ) FF_DeleteIOManager( pxIOManager );
@@ -707,6 +708,7 @@ void test_FindEntryInDir_largest_encodable_lfn_count_falls_back_to_short_name( v
     {
         TEST_ASSERT_EQUAL_UINT32( TEST_FILE_CLUSTER, ulCluster );
     }
+
     TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
 
     ( void ) FF_DeleteIOManager( pxIOManager );
