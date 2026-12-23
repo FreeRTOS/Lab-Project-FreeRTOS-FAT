@@ -424,6 +424,8 @@ static void prvAssertTruncatedName( void )
 {
     #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
         TEST_ASSERT_EQUAL( 0, xGuarded.xDirEnt.pcFileName[ ffconfigMAX_FILENAME - 1 ] );
+    #else
+        TEST_ASSERT_EQUAL_size_t( ffconfigMAX_FILENAME - 1, strlen( xGuarded.xDirEnt.pcFileName ) );
     #endif
 }
 
@@ -729,6 +731,7 @@ void test_FindEntryInDir_longest_lfn_stays_in_bounds( void )
     ( void ) prvFindTestFile( pxIOManager, &xError );
 
     TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    prvAssertTruncatedName();
     TEST_ASSERT_TRUE_MESSAGE( prvGuardIntact(), "FF_DirEnt_t was written out of bounds" );
 
     ( void ) FF_DeleteIOManager( pxIOManager );

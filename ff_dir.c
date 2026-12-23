@@ -375,11 +375,13 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
     #if ( ffconfigLFN_SUPPORT != 0 )
         #if ( ffconfigUNICODE_UTF16_SUPPORT != 0 )
             FF_T_WCHAR * pcCurPtr; /* Pointer to store a LFN. */
-            /* FF_T_WCHAR is wider than a byte, so use the element count. */
-            FF_T_WCHAR * pcLastPtr = pxDirEntry->pcFileName + ffconfigMAX_FILENAME;
+            /* The last element of pcFileName, kept for the terminating null.
+             * FF_T_WCHAR is wider than a byte, so use the element count. */
+            FF_T_WCHAR * pcLastPtr = pxDirEntry->pcFileName + ffconfigMAX_FILENAME - 1;
         #else
             char * pcCurPtr; /* Pointer to store a LFN. */
-            char * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName );
+            /* The last element of pcFileName, kept for the terminating null. */
+            char * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName ) - 1;
         #endif /* ffconfigUNICODE_UTF16_SUPPORT */
 
         uint16_t lfnItem = 0;
@@ -501,7 +503,7 @@ static BaseType_t FF_ShortNameExists( FF_IOManager_t * pxIOManager,
 
                             lfnItem = pxDirEntry->usCurrentItem;
                             ucCheckSum = FF_getChar( src, FF_FAT_LFN_CHECKSUM );
-                            pcLastPtr[ -1 ] = '\0';
+                            *pcLastPtr = '\0';
                         }
 
                         if( xLFNCount != 0 )
@@ -1431,7 +1433,8 @@ FF_Error_t FF_PopulateLongDirent( FF_IOManager_t * pxIOManager,
     #endif
 
     #if ( ffconfigUNICODE_UTF16_SUPPORT == 0 ) && ( ffconfigUNICODE_UTF8_SUPPORT == 0 )
-        char * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName );
+        /* The last element of pcFileName, kept for the terminating null. */
+        char * pcLastPtr = pxDirEntry->pcFileName + sizeof( pxDirEntry->pcFileName ) - 1;
         char * pcCurPtr;
     #endif
 
@@ -1571,7 +1574,7 @@ FF_Error_t FF_PopulateLongDirent( FF_IOManager_t * pxIOManager,
 
         #if ( ffconfigUNICODE_UTF16_SUPPORT == 0 ) && ( ffconfigUNICODE_UTF8_SUPPORT == 0 ) /* No Unicode, simple ASCII. */
             {
-                pcLastPtr[ -1 ] = '\0';
+                *pcLastPtr = '\0';
                 y = xNumLFNs;
 
                 while( xNumLFNs-- )
