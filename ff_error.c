@@ -219,7 +219,7 @@
         ERR_ENTRY( "DIR_END_OF_DIR", DIR_END_OF_DIR ),
         ERR_ENTRY( "The directory is not empty", DIR_NOT_EMPTY ),
         ERR_ENTRY( "Could not extend File or Folder - No Free Space!", FAT_NO_FREE_CLUSTERS ),
-        ERR_ENTRY(" A cluster chain on the disk does not terminate.", FAT_INVALID_CLUSTER_CHAIN),
+        ERR_ENTRY( " A cluster chain on the disk does not terminate.", FAT_INVALID_CLUSTER_CHAIN ),
         ERR_ENTRY( "Could not find the directory specified by the path", DIR_INVALID_PATH ),
         ERR_ENTRY( "The Root Dir is full, and cannot be extended on Fat12 or 16 volumes", DIR_CANT_EXTEND_ROOT_DIR ),
         ERR_ENTRY( "Not enough space to extend the directory.", DIR_EXTEND_FAILED ),
