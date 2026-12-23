@@ -154,6 +154,7 @@
 #define FF_PUTFATENTRY               ( ( 3 << FF_FUNCTION_SHIFT ) | FF_MODULE_FAT )
 #define FF_FINDFREECLUSTER           ( ( 4 << FF_FUNCTION_SHIFT ) | FF_MODULE_FAT )
 #define FF_COUNTFREECLUSTERS         ( ( 5 << FF_FUNCTION_SHIFT ) | FF_MODULE_FAT )
+#define FF_GETCHAINLENGTH            ( ( 6 << FF_FUNCTION_SHIFT ) | FF_MODULE_FAT )
 
 /*----- FF_FORMAT - The FreeRTOS+FAT format routine */
 #define FF_FORMATPARTITION           ( ( 1 << FF_FUNCTION_SHIFT ) | FF_MODULE_FORMAT )
@@ -232,6 +233,7 @@
 
 /* Fat Error Codes                                                              70 + */
 #define FF_ERR_FAT_NO_FREE_CLUSTERS             70 /* No more free space is available on the disk. */
+#define FF_ERR_FAT_INVALID_CLUSTER_CHAIN        71 /* A cluster chain on the disk does not terminate. */
 
 /* UNICODE Error Codes                      100 + */
 #define FF_ERR_UNICODE_INVALID_CODE             100 /* An invalid Unicode character was provided! */

@@ -23,6 +23,7 @@ real, fed by an in-memory block device.
 | `config/FreeRTOSFATConfig.h` | Test configuration. `ffconfigMAX_PARTITIONS` is 4 so the partition-enumeration bounds checks are reachable with a compact disk image. |
 | `include/` | Minimal `FreeRTOS.h`, `task.h`, `semphr.h`, `event_groups.h` stubs (types/macros only), shadowing the absent kernel headers. |
 | `ff_ioman_utest.c` | Unity tests for partition-table parsing in `ff_ioman.c`. |
+| `ff_fat_utest.c` | Unity tests for cluster chain walks in `ff_fat.c`, run against an in-memory FAT16 volume. |
 
 Shared CMake helpers live at the repository root under
 [`tools/cmock/`](../../tools/cmock): `create_test.cmake` (the
