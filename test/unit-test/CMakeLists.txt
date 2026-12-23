@@ -110,10 +110,10 @@ create_test( ${utest_name}
              "${test_include_directories}" )
 
 # =====================  ff_fat_utest  =========================================
-# Cluster chain walks in ff_fat.c, run against an in-memory FAT16 volume.
-# ff_fat.c, ff_ioman.c, ff_memory.c and ff_crc.c are compiled for real so the volume is
-# mounted and its FAT read through the library's own code; only the locking
-# layer is mocked.
+# Cluster chain walks in ff_fat.c, and FF_InitEntryFetch() in ff_dir.c which
+# calls them, run against an in-memory FAT16 volume. The library sources are
+# compiled for real so the volume is mounted and its FAT read through the
+# library's own code; only the locking layer is mocked.
 create_mock_list( ff_fat_mock
                   "${MODULE_ROOT_DIR}/include/ff_locking.h"
                   "${MODULE_ROOT_DIR}/tools/cmock/project.yml"
@@ -121,7 +121,7 @@ create_mock_list( ff_fat_mock
                   "" )
 
 create_real_library( ff_fat_real
-                     "${MODULE_ROOT_DIR}/ff_fat.c;${MODULE_ROOT_DIR}/ff_ioman.c;${MODULE_ROOT_DIR}/ff_memory.c;${MODULE_ROOT_DIR}/ff_crc.c"
+                     "${MODULE_ROOT_DIR}/ff_fat.c;${MODULE_ROOT_DIR}/ff_dir.c;${MODULE_ROOT_DIR}/ff_ioman.c;${MODULE_ROOT_DIR}/ff_memory.c;${MODULE_ROOT_DIR}/ff_crc.c;${MODULE_ROOT_DIR}/ff_string.c"
                      "${FAT_TEST_INCLUDE_DIRS}"
                      ff_fat_mock )
 

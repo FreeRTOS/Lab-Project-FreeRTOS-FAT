@@ -32,12 +32,12 @@
  * These tests cover FF_GetChainLength(), which follows a cluster chain read
  * from the disk until it finds an end-of-chain marker. A chain that loops back
  * on itself has no such marker, so the walk must be bounded by the number of
- * clusters in the partition.
+ * clusters in the partition. They also cover FF_InitEntryFetch(), which uses
+ * the chain length for every directory except a FAT12/16 root.
  *
- * ff_fat.c, ff_ioman.c and ff_memory.c are compiled for real: each test lays
- * out a small FAT16 volume in memory, mounts it with FF_Mount() and walks
- * chains through the library's own FAT reads. Only the locking layer is
- * mocked.
+ * The library sources are compiled for real: each test lays out a small FAT16
+ * volume in memory, mounts it with FF_Mount() and walks chains through the
+ * library's own FAT reads. Only the locking layer is mocked.
  */
 
 #include <stdint.h>
@@ -368,6 +368,58 @@ void test_GetChainLength_loop_after_longest_chain_is_rejected( void )
     ulLength = FF_GetChainLength( pxIOManager, TEST_FIRST_CLUSTER, NULL, &xError );
 
     TEST_ASSERT_EQUAL_UINT32( 0U, ulLength );
+    TEST_ASSERT_TRUE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL( FF_ERR_FAT_INVALID_CLUSTER_CHAIN, FF_GETERROR( xError ) );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*-----------------------------------------------------------*/
+/* FF_InitEntryFetch().                                       */
+/*-----------------------------------------------------------*/
+
+/*
+ * A FAT16 root directory has no cluster chain: its cluster number is 1, and
+ * FAT[1] is a reserved entry rather than a link. FAT[1] is 0x7FFF when the
+ * "clean shutdown" bit is cleared, which is not an end-of-chain marker and is
+ * not a valid cluster on this volume. The root's length must come from its
+ * sector count, without walking FAT[1].
+ */
+void test_InitEntryFetch_fat16_root_ignores_fat1( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_FetchContext_t xContext;
+    FF_Error_t xError;
+
+    prvSetFatEntry( 1U, 0x7FFFU );
+
+    pxIOManager = prvMountVolume();
+
+    xError = FF_InitEntryFetch( pxIOManager, pxIOManager->xPartition.ulRootDirCluster, &xContext );
+
+    TEST_ASSERT_FALSE( FF_isERR( xError ) );
+    TEST_ASSERT_EQUAL_UINT32( TEST_ROOT_SECTORS, xContext.ulChainLength );
+    TEST_ASSERT_EQUAL_UINT32( pxIOManager->xPartition.ulRootDirCluster, xContext.ulDirCluster );
+
+    ( void ) FF_DeleteIOManager( pxIOManager );
+}
+
+/*
+ * A subdirectory does have a cluster chain, so FF_InitEntryFetch() must still
+ * walk it and report a chain that loops back on itself.
+ */
+void test_InitEntryFetch_looping_subdirectory_is_rejected( void )
+{
+    FF_IOManager_t * pxIOManager;
+    FF_FetchContext_t xContext;
+    FF_Error_t xError;
+
+    prvSetFatEntry( 2U, 2U );
+
+    pxIOManager = prvMountVolume();
+
+    xError = FF_InitEntryFetch( pxIOManager, 2U, &xContext );
+
     TEST_ASSERT_TRUE( FF_isERR( xError ) );
     TEST_ASSERT_EQUAL( FF_ERR_FAT_INVALID_CLUSTER_CHAIN, FF_GETERROR( xError ) );
 

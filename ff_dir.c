@@ -1066,28 +1066,29 @@ FF_Error_t FF_InitEntryFetch( FF_IOManager_t * pxIOManager,
 
     memset( pxContext, 0, sizeof( FF_FetchContext_t ) );
 
-    /* Get the total length of the chain. */
-    pxContext->ulChainLength = FF_GetChainLength( pxIOManager, ulDirCluster, NULL, &xError );
+    if( ( pxIOManager->xPartition.ucType != FF_T_FAT32 ) &&
+        ( ulDirCluster == pxIOManager->xPartition.ulRootDirCluster ) )
+    {
+        /* A FAT12/16 root directory has no cluster chain, so its length comes
+         * from the number of root directory sectors instead. */
+        xError = FF_ERR_NONE;
+        pxContext->ulChainLength = pxIOManager->xPartition.ulRootDirSectors / pxIOManager->xPartition.ulSectorsPerCluster;
+
+        if( pxContext->ulChainLength == 0 ) /* Some media has ulRootDirSectors < ulSectorsPerCluster. This is wrong, as it should be atleast 1 cluster! */
+        {
+            pxContext->ulChainLength = 1;
+        }
+    }
+    else
+    {
+        /* Get the total length of the chain. */
+        pxContext->ulChainLength = FF_GetChainLength( pxIOManager, ulDirCluster, NULL, &xError );
+    }
 
     if( FF_isERR( xError ) == pdFALSE )
     {
         pxContext->ulDirCluster = ulDirCluster;
         pxContext->ulCurrentClusterLCN = ulDirCluster;
-
-        if( pxIOManager->xPartition.ucType != FF_T_FAT32 )
-        {
-            /* Handle Root Dirs that don't have cluster chains! */
-            if( pxContext->ulDirCluster == pxIOManager->xPartition.ulRootDirCluster )
-            {
-                /* This is a RootDIR, special consideration needs to be made, because it doesn't have a Cluster chain! */
-                pxContext->ulChainLength = pxIOManager->xPartition.ulRootDirSectors / pxIOManager->xPartition.ulSectorsPerCluster;
-
-                if( pxContext->ulChainLength == 0 ) /* Some media has ulRootDirSectors < ulSectorsPerCluster. This is wrong, as it should be atleast 1 cluster! */
-                {
-                    pxContext->ulChainLength = 1;
-                }
-            }
-        }
     }
 
     return xError;
