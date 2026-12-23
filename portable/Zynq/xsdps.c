@@ -1059,7 +1059,6 @@ s32 XSdPs_Wait_For( XSdPs * InstancePtr,
             Status = XST_FAILURE;
         }
     #else
-
         /*
          * Check for transfer complete
          * Polling for response for now

@@ -28,47 +28,47 @@
  *	@file		ff_devices.h
  **/
 #ifndef FF_DEVICES_H
-    #define FF_DEVICES_H
+#define FF_DEVICES_H
 
-    #ifndef PLUS_FAT_H
-        #error this header will be included from "ff_headers.h"
-    #endif
+#ifndef PLUS_FAT_H
+    #error this header will be included from "ff_headers.h"
+#endif
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    #define FF_DEV_NO_DEV       0
-    #define FF_DEV_CHAR_DEV     1
-    #define FF_DEV_BLOCK_DEV    2
+#define FF_DEV_NO_DEV       0
+#define FF_DEV_CHAR_DEV     1
+#define FF_DEV_BLOCK_DEV    2
 
-    BaseType_t xCheckDevicePath( const char * pcPath );
+BaseType_t xCheckDevicePath( const char * pcPath );
 
-    int FF_Device_Seek( FF_FILE * pxStream,
-                        long lOffset,
-                        int iWhence );
+int FF_Device_Seek( FF_FILE * pxStream,
+                    long lOffset,
+                    int iWhence );
 
-    BaseType_t FF_Device_Open( const char * pcPath,
-                               FF_FILE * pxStream );
-
-    void FF_Device_Close( FF_FILE * pxStream );
-
-    size_t FF_Device_Read( void * pvBuf,
-                           size_t lSize,
-                           size_t lCount,
+BaseType_t FF_Device_Open( const char * pcPath,
                            FF_FILE * pxStream );
 
-    size_t FF_Device_Write( const void * pvBuf,
-                            size_t lSize,
-                            size_t lCount,
-                            FF_FILE * pxStream );
+void FF_Device_Close( FF_FILE * pxStream );
+
+size_t FF_Device_Read( void * pvBuf,
+                       size_t lSize,
+                       size_t lCount,
+                       FF_FILE * pxStream );
+
+size_t FF_Device_Write( const void * pvBuf,
+                        size_t lSize,
+                        size_t lCount,
+                        FF_FILE * pxStream );
 
 
-    int FF_Device_GetDirEnt( const char * pcPath,
-                             FF_DirEnt_t * pxDirEnt );
+int FF_Device_GetDirEnt( const char * pcPath,
+                         FF_DirEnt_t * pxDirEnt );
 
-    #ifdef __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* FF_DEVICES_H */

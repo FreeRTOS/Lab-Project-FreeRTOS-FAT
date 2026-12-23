@@ -26,28 +26,28 @@
 
 #ifndef __RAMDISK_H__
 
-    #define __RAMDISK_H__
+#define __RAMDISK_H__
 
-    #ifdef __cplusplus
+#ifdef __cplusplus
     extern "C" {
-    #endif
+#endif
 
-    #include "ff_headers.h"
+#include "ff_headers.h"
 
 /* Create a RAM disk, supplying enough memory to hold N sectors of 512 bytes each */
-    FF_Disk_t * FF_RAMDiskInit( char * pcName,
-                                uint8_t * pucDataBuffer,
-                                uint32_t ulSectorCount,
-                                size_t xIOManagerCacheSize );
+FF_Disk_t * FF_RAMDiskInit( char * pcName,
+                            uint8_t * pucDataBuffer,
+                            uint32_t ulSectorCount,
+                            size_t xIOManagerCacheSize );
 
 /* Release all resources */
-    BaseType_t FF_RAMDiskDelete( FF_Disk_t * pxDisk );
+BaseType_t FF_RAMDiskDelete( FF_Disk_t * pxDisk );
 
 /* Show some partition information */
-    BaseType_t FF_RAMDiskShowPartition( FF_Disk_t * pxDisk );
+BaseType_t FF_RAMDiskShowPartition( FF_Disk_t * pxDisk );
 
-    #ifdef __cplusplus
-}         /* extern "C" */
-    #endif
+#ifdef __cplusplus
+    }     /* extern "C" */
+#endif
 
 #endif /* __RAMDISK_H__ */

@@ -26,25 +26,25 @@
 
 #if !defined( __FF_FLUSH_H__ )
 
-    #define __FF_FLUSH_H__
+#define __FF_FLUSH_H__
 
-    #ifdef  __cplusplus
+#ifdef  __cplusplus
     extern "C" {
-    #endif
+#endif
 
 /* HT addition: call FF_FlushCache and in addition call cache_write_flush (see secCache.cpp) */
-    FF_Error_t FF_FlushWrites( FF_IOManager_t * pxIOManager,
-                               BaseType_t xForced );
+FF_Error_t FF_FlushWrites( FF_IOManager_t * pxIOManager,
+                           BaseType_t xForced );
 
-    #define FLUSH_DISABLE    1
-    #define FLUSH_ENABLE     0
+#define FLUSH_DISABLE    1
+#define FLUSH_ENABLE     0
 
 /* HT addition: prevent flushing temporarily FF_StopFlush(pIoMan, true) */
-    FF_Error_t FF_StopFlush( FF_IOManager_t * pxIOManager,
-                             BaseType_t xFlag );
-    #ifdef  __cplusplus
-}         /* extern "C" */
-    #endif
+FF_Error_t FF_StopFlush( FF_IOManager_t * pxIOManager,
+                         BaseType_t xFlag );
+#ifdef  __cplusplus
+    }     /* extern "C" */
+#endif
 
 
 #endif /* !defined(__FF_FLUSH_H__) */

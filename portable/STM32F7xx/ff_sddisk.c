@@ -286,58 +286,58 @@ static int32_t prvFFRead( uint8_t * pucBuffer,
         ullReadAddr = ( uint64_t ) 512U * ( uint64_t ) ulSectorNumber;
 
         #if ( SDIO_USES_DMA == 0 )
-        {
-            sd_result = HAL_SD_ReadBlocks( &xSDHandle, ( uint32_t * ) pucBuffer, ullReadAddr, ulSectorCount );
-        }
-        #else
-        {
-            /* Is the buffer aligned with a cache line? */
-            if( ( ( ( size_t ) pucBuffer ) & CACHE_LINE_BITS ) == 0U )
             {
-                /* The buffer is word-aligned, call DMA read directly. */
-                sd_result = HAL_SD_ReadBlocks_DMA( &xSDHandle, ( uint32_t * ) pucBuffer, ullReadAddr, ulSectorCount );
-
-                if( sd_result == SD_OK )
-                {
-                    sd_result = HAL_SD_CheckReadOperation( &xSDHandle, sdMAX_TIME_TICKS );
-
-                    if( xIsCacheable( ( uint32_t ) pucBuffer ) != pdFALSE )
-                    {
-                        prvCacheInvalidate( ( uint32_t * ) pucBuffer, 512U * ulSectorCount );
-                    }
-                }
+                sd_result = HAL_SD_ReadBlocks( &xSDHandle, ( uint32_t * ) pucBuffer, ullReadAddr, ulSectorCount );
             }
-            else
+        #else
             {
-                uint32_t ulSector;
-
-                /* The buffer is NOT word-aligned, copy first to an aligned buffer. */
-                sd_result = SD_OK;
-
-                for( ulSector = 0; ulSector < ulSectorCount; ulSector++ )
+                /* Is the buffer aligned with a cache line? */
+                if( ( ( ( size_t ) pucBuffer ) & CACHE_LINE_BITS ) == 0U )
                 {
-                    ullReadAddr = ( uint64_t ) 512U * ( ( uint64_t ) ulSectorNumber + ( uint64_t ) ulSector );
-                    sd_result = HAL_SD_ReadBlocks_DMA( &xSDHandle, ( uint32_t * ) pucDMABuffer, ullReadAddr, 1U );
+                    /* The buffer is word-aligned, call DMA read directly. */
+                    sd_result = HAL_SD_ReadBlocks_DMA( &xSDHandle, ( uint32_t * ) pucBuffer, ullReadAddr, ulSectorCount );
 
                     if( sd_result == SD_OK )
                     {
                         sd_result = HAL_SD_CheckReadOperation( &xSDHandle, sdMAX_TIME_TICKS );
 
-                        if( sd_result != SD_OK )
+                        if( xIsCacheable( ( uint32_t ) pucBuffer ) != pdFALSE )
                         {
-                            break;
+                            prvCacheInvalidate( ( uint32_t * ) pucBuffer, 512U * ulSectorCount );
                         }
+                    }
+                }
+                else
+                {
+                    uint32_t ulSector;
 
-                        if( xIsCacheable( ( uint32_t ) pucDMABuffer ) != pdFALSE )
+                    /* The buffer is NOT word-aligned, copy first to an aligned buffer. */
+                    sd_result = SD_OK;
+
+                    for( ulSector = 0; ulSector < ulSectorCount; ulSector++ )
+                    {
+                        ullReadAddr = ( uint64_t ) 512U * ( ( uint64_t ) ulSectorNumber + ( uint64_t ) ulSector );
+                        sd_result = HAL_SD_ReadBlocks_DMA( &xSDHandle, ( uint32_t * ) pucDMABuffer, ullReadAddr, 1U );
+
+                        if( sd_result == SD_OK )
                         {
-                            prvCacheInvalidate( ( uint32_t * ) pucDMABuffer, 512U );
-                        }
+                            sd_result = HAL_SD_CheckReadOperation( &xSDHandle, sdMAX_TIME_TICKS );
 
-                        memcpy( pucBuffer + 512U * ulSector, pucDMABuffer, 512U );
+                            if( sd_result != SD_OK )
+                            {
+                                break;
+                            }
+
+                            if( xIsCacheable( ( uint32_t ) pucDMABuffer ) != pdFALSE )
+                            {
+                                prvCacheInvalidate( ( uint32_t * ) pucDMABuffer, 512U );
+                            }
+
+                            memcpy( pucBuffer + 512U * ulSector, pucDMABuffer, 512U );
+                        }
                     }
                 }
             }
-        }
         #endif /* SDIO_USES_DMA */
 
         if( sd_result == SD_OK )
@@ -384,59 +384,59 @@ static int32_t prvFFWrite( uint8_t * pucBuffer,
         ullWriteAddr = ( uint64_t ) 512U * ( uint64_t ) ulSectorNumber;
 
         #if ( SDIO_USES_DMA == 0 )
-        {
-            sd_result = HAL_SD_WriteBlocks( &xSDHandle, ( uint32_t * ) pucBuffer, ullWriteAddr, ulSectorCount );
-        }
-        #else
-        {
-            /* Is the buffer aligned with a cache line? */
-            if( ( ( ( uintptr_t ) pucBuffer ) & CACHE_LINE_BITS ) == 0U )
             {
-                /* The buffer is word-aligned, call DMA write directly. */
-                if( xIsCacheable( ( uint32_t ) pucBuffer ) != pdFALSE )
-                {
-                    prvCacheClean( ( uint32_t * ) pucBuffer, 512U * ulSectorCount );
-                }
-
-                sd_result = HAL_SD_WriteBlocks_DMA( &xSDHandle, ( uint32_t * ) pucBuffer, ullWriteAddr, ulSectorCount );
-
-                if( sd_result == SD_OK )
-                {
-                    sd_result = HAL_SD_CheckWriteOperation( &xSDHandle, sdMAX_TIME_TICKS );
-                }
+                sd_result = HAL_SD_WriteBlocks( &xSDHandle, ( uint32_t * ) pucBuffer, ullWriteAddr, ulSectorCount );
             }
-            else
+        #else
             {
-                uint32_t ulSector;
-
-                /* The buffer is NOT word-aligned, read to an aligned buffer and then
-                 * copy the data to the user provided buffer. */
-                sd_result = SD_OK;
-
-                for( ulSector = 0; ulSector < ulSectorCount; ulSector++ )
+                /* Is the buffer aligned with a cache line? */
+                if( ( ( ( uintptr_t ) pucBuffer ) & CACHE_LINE_BITS ) == 0U )
                 {
-                    memcpy( pucDMABuffer, pucBuffer + 512U * ulSector, 512U );
-                    ullWriteAddr = ( uint64_t ) 512U * ( ulSectorNumber + ulSector );
-
-                    if( xIsCacheable( ( uint32_t ) pucDMABuffer ) != pdFALSE )
+                    /* The buffer is word-aligned, call DMA write directly. */
+                    if( xIsCacheable( ( uint32_t ) pucBuffer ) != pdFALSE )
                     {
-                        prvCacheClean( ( uint32_t * ) pucDMABuffer, 512U );
+                        prvCacheClean( ( uint32_t * ) pucBuffer, 512U * ulSectorCount );
                     }
 
-                    sd_result = HAL_SD_WriteBlocks_DMA( &xSDHandle, ( uint32_t * ) pucDMABuffer, ullWriteAddr, 1 );
+                    sd_result = HAL_SD_WriteBlocks_DMA( &xSDHandle, ( uint32_t * ) pucBuffer, ullWriteAddr, ulSectorCount );
 
                     if( sd_result == SD_OK )
                     {
                         sd_result = HAL_SD_CheckWriteOperation( &xSDHandle, sdMAX_TIME_TICKS );
+                    }
+                }
+                else
+                {
+                    uint32_t ulSector;
 
-                        if( sd_result != SD_OK )
+                    /* The buffer is NOT word-aligned, read to an aligned buffer and then
+                     * copy the data to the user provided buffer. */
+                    sd_result = SD_OK;
+
+                    for( ulSector = 0; ulSector < ulSectorCount; ulSector++ )
+                    {
+                        memcpy( pucDMABuffer, pucBuffer + 512U * ulSector, 512U );
+                        ullWriteAddr = ( uint64_t ) 512U * ( ulSectorNumber + ulSector );
+
+                        if( xIsCacheable( ( uint32_t ) pucDMABuffer ) != pdFALSE )
                         {
-                            break;
+                            prvCacheClean( ( uint32_t * ) pucDMABuffer, 512U );
+                        }
+
+                        sd_result = HAL_SD_WriteBlocks_DMA( &xSDHandle, ( uint32_t * ) pucDMABuffer, ullWriteAddr, 1 );
+
+                        if( sd_result == SD_OK )
+                        {
+                            sd_result = HAL_SD_CheckWriteOperation( &xSDHandle, sdMAX_TIME_TICKS );
+
+                            if( sd_result != SD_OK )
+                            {
+                                break;
+                            }
                         }
                     }
                 }
             }
-        }
         #endif /* SDIO_USES_DMA */
 
         if( sd_result == SD_OK )
@@ -519,13 +519,13 @@ static void vGPIO_SD_Init( SD_HandleTypeDef * xSDHandle )
 
         /* GPIOC configuration */
         #if ( BUS_4BITS != 0 )
-        {
-            GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11 | GPIO_PIN_12;
-        }
+            {
+                GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11 | GPIO_PIN_12;
+            }
         #else
-        {
-            GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_12;
-        }
+            {
+                GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_12;
+            }
         #endif
         GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
         GPIO_InitStruct.Pull = GPIO_PULLUP;
@@ -871,15 +871,15 @@ static void prvSDIO_SD_Init( void )
     xSDHandle.Init.ClockDiv = 0U;
 
     #if ( SDIO_USES_DMA != 0 )
-    {
-        xSDHandle.EventSetupFunction = prvEventSetupFunction;
-        xSDHandle.EventWaitFunction = prvEventWaitFunction;
-    }
+        {
+            xSDHandle.EventSetupFunction = prvEventSetupFunction;
+            xSDHandle.EventWaitFunction = prvEventWaitFunction;
+        }
     #else
-    {
-        xSDHandle.EventSetupFunction = NULL;
-        xSDHandle.EventWaitFunction = NULL;
-    }
+        {
+            xSDHandle.EventSetupFunction = NULL;
+            xSDHandle.EventWaitFunction = NULL;
+        }
     #endif
     __HAL_RCC_SDIO_CLK_ENABLE();
 }
@@ -964,9 +964,9 @@ static BaseType_t prvSDMMCInit( BaseType_t xDriveNumber )
     vGPIO_SD_Init( &xSDHandle );
 
     #if ( SDIO_USES_DMA != 0 )
-    {
-        prvSDIO_DMA_Init();
-    }
+        {
+            prvSDIO_DMA_Init();
+        }
     #endif
 
     int SD_state = SD_OK;
@@ -984,20 +984,20 @@ static BaseType_t prvSDMMCInit( BaseType_t xDriveNumber )
     /* Initialise the SDIO device and read the card parameters. */
     SD_state = HAL_SD_Init( &xSDHandle, &xSDCardInfo );
     #if ( BUS_4BITS != 0 )
-    {
-        if( SD_state == SD_OK )
         {
-            HAL_SD_ErrorTypedef rc;
-
-            xSDHandle.Init.BusWide = SDIO_BUS_WIDE_4B;
-            rc = HAL_SD_WideBusOperation_Config( &xSDHandle, SDIO_BUS_WIDE_4B );
-
-            if( rc != SD_OK )
+            if( SD_state == SD_OK )
             {
-                FF_PRINTF( "HAL_SD_WideBus: %d: %s\n", rc, prvSDCodePrintable( ( uint32_t ) rc ) );
+                HAL_SD_ErrorTypedef rc;
+
+                xSDHandle.Init.BusWide = SDIO_BUS_WIDE_4B;
+                rc = HAL_SD_WideBusOperation_Config( &xSDHandle, SDIO_BUS_WIDE_4B );
+
+                if( rc != SD_OK )
+                {
+                    FF_PRINTF( "HAL_SD_WideBus: %d: %s\n", rc, prvSDCodePrintable( ( uint32_t ) rc ) );
+                }
             }
         }
-    }
     #endif /* if ( BUS_4BITS != 0 ) */
     FF_PRINTF( "HAL_SD_Init: %d: %s type: %s Capacity: %u MB\n",
                SD_state, prvSDCodePrintable( ( uint32_t ) SD_state ),

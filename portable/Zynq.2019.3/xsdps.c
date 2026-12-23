@@ -1384,7 +1384,6 @@ s32 XSdPs_Wait_For( XSdPs * InstancePtr,
             Status = XST_FAILURE;
         }
     #else /* if ( ffconfigSDIO_DRIVER_USES_INTERRUPT != 0 ) */
-
         /*
          * Check for transfer complete
          * Polling for response for now
@@ -1521,7 +1520,6 @@ s32 XSdPs_CmdTransfer( XSdPs * InstancePtr,
     }
 
     #if ( ffconfigSDIO_DRIVER_USES_INTERRUPT != 0 )
-
         /* Clear the status bits and tell which status bits
          * are expected in the next transaction. */
         XSdPs_ClearInterrupt( InstancePtr, ulMask );
