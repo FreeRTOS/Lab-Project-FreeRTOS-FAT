@@ -1499,9 +1499,18 @@ FF_Error_t FF_GetEntry( FF_IOManager_t * pxIOManager,
                         xError = FF_PopulateLongDirent( pxIOManager, pxDirEntry, usEntry, &xFetchContext );
                     #else
                         /* LFN Processing. */
-                        xLFNCount = ( BaseType_t ) ( ucEntryBuffer[ 0 ] & ~0x40 );
-                        pxDirEntry->usCurrentItem += ( xLFNCount - 1 );
-                    #endif
+                        xLFNCount = ( BaseType_t ) ( ucEntryBuffer[ 0 ] & ~FF_FAT_LFN_LAST_ENTRY );
+
+                        if( FF_IsValidLFNCount( xLFNCount ) == pdFALSE )
+                        {
+                            /* Error when LFN count is 0. */
+                            xError = FF_createERR( FF_ERR_DIR_INVALID_LFN_ENTRY, FF_GETENTRY );
+                        }
+                        else
+                        {
+                            pxDirEntry->usCurrentItem += ( xLFNCount - 1 );
+                        }
+                    #endif /* if ( ffconfigLFN_SUPPORT != 0 ) */
                 }
                 else if( ( pxDirEntry->ucAttrib & FF_FAT_ATTR_VOLID ) != FF_FAT_ATTR_VOLID )
                 {
