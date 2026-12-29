@@ -1503,11 +1503,7 @@ FF_Error_t FF_GetEntry( FF_IOManager_t * pxIOManager,
 
                         if( FF_IsValidLFNCount( xLFNCount ) == pdFALSE )
                         {
-                            /* The sequence number comes from the disk and sets
-                             * how far 'usCurrentItem' advances. A count of zero
-                             * would move it backward, cancelling the caller's
-                             * own increment, so reject the entry instead of
-                             * applying it. */
+                            /* Error when LFN count is 0. */
                             xError = FF_createERR( FF_ERR_DIR_INVALID_LFN_ENTRY, FF_GETENTRY );
                         }
                         else
