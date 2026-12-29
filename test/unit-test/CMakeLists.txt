@@ -109,26 +109,92 @@ create_test( ${utest_name}
              "${utest_dep_list}"
              "${test_include_directories}" )
 
-# =====================  ff_fat_utest  =========================================
-# Cluster chain walks in ff_fat.c, and FF_InitEntryFetch() in ff_dir.c which
-# calls them, run against an in-memory FAT16 volume. The library sources are
-# compiled for real so the volume is mounted and its FAT read through the
-# library's own code; only the locking layer is mocked.
-create_mock_list( ff_fat_mock
+# =====================  Locking mock  =========================================
+# ff_fat_utest and the ff_dir tests run the library for real and mock only the
+# locking layer. They share one mock library, because two mock targets would
+# both generate mocks/mock_ff_locking.c.
+create_mock_list( ff_locking_mock
                   "${MODULE_ROOT_DIR}/include/ff_locking.h"
                   "${MODULE_ROOT_DIR}/tools/cmock/project.yml"
                   "${FAT_TEST_INCLUDE_DIRS}"
                   "" )
 
+# =====================  ff_fat_utest  =========================================
+# Cluster chain walks in ff_fat.c, and FF_InitEntryFetch() in ff_dir.c which
+# calls them, run against an in-memory FAT16 volume. The library sources are
+# compiled for real so the volume is mounted and its FAT read through the
+# library's own code; only the locking layer is mocked.
 create_real_library( ff_fat_real
                      "${MODULE_ROOT_DIR}/ff_fat.c;${MODULE_ROOT_DIR}/ff_dir.c;${MODULE_ROOT_DIR}/ff_ioman.c;${MODULE_ROOT_DIR}/ff_memory.c;${MODULE_ROOT_DIR}/ff_crc.c;${MODULE_ROOT_DIR}/ff_string.c"
                      "${FAT_TEST_INCLUDE_DIRS}"
-                     ff_fat_mock )
+                     ff_locking_mock )
 
 create_test( ff_fat_utest
              "${UNIT_TEST_DIR}/ff_fat_utest.c"
-             "libff_fat_real.a;-lff_fat_mock"
+             "libff_fat_real.a;-lff_locking_mock"
              "ff_fat_real"
+             "${FAT_TEST_INCLUDE_DIRS}" )
+
+# =====================  ff_dir_utest / ff_dir_utf8_utest / ff_dir_utf16_utest  =
+# Long file name parsing in ff_dir.c, run against an in-memory FAT16 volume.
+# The library sources are compiled for real so the volume is mounted and its
+# directory read through the library's own code; only the locking layer is
+# mocked. Long file names are only parsed with ffconfigLFN_SUPPORT, so it is on
+# in every build. The same tests are built with 8-bit names, with
+# ffconfigUNICODE_UTF8_SUPPORT and with ffconfigUNICODE_UTF16_SUPPORT, as each
+# has its own name copy.
+set( ff_dir_sources
+     ${MODULE_ROOT_DIR}/ff_dir.c
+     ${MODULE_ROOT_DIR}/ff_fat.c
+     ${MODULE_ROOT_DIR}/ff_ioman.c
+     ${MODULE_ROOT_DIR}/ff_memory.c
+     ${MODULE_ROOT_DIR}/ff_crc.c
+     ${MODULE_ROOT_DIR}/ff_string.c )
+
+create_real_library( ff_dir_real
+                     "${ff_dir_sources}"
+                     "${FAT_TEST_INCLUDE_DIRS}"
+                     ff_locking_mock )
+target_compile_definitions( ff_dir_real PUBLIC
+                            ffconfigLFN_SUPPORT=1 )
+
+create_test( ff_dir_utest
+             "${UNIT_TEST_DIR}/ff_dir_utest.c"
+             "libff_dir_real.a;-lff_locking_mock"
+             "ff_dir_real"
+             "${FAT_TEST_INCLUDE_DIRS}" )
+
+create_real_library( ff_dir_utf16_real
+                     "${ff_dir_sources}"
+                     "${FAT_TEST_INCLUDE_DIRS}"
+                     ff_locking_mock )
+target_compile_definitions( ff_dir_utf16_real PUBLIC
+                            ffconfigLFN_SUPPORT=1
+                            ffconfigUNICODE_UTF16_SUPPORT=1 )
+# The UTF-16 code in ff_dir.c passes FF_T_WCHAR names through 'const char *'
+# casts. GCC 14 and later make -Wincompatible-pointer-types an error by
+# default, so keep it a warning for this build.
+target_compile_options( ff_dir_utf16_real PRIVATE
+                        -Wno-error=incompatible-pointer-types )
+
+create_test( ff_dir_utf16_utest
+             "${UNIT_TEST_DIR}/ff_dir_utest.c"
+             "libff_dir_utf16_real.a;-lff_locking_mock"
+             "ff_dir_utf16_real"
+             "${FAT_TEST_INCLUDE_DIRS}" )
+
+create_real_library( ff_dir_utf8_real
+                     "${ff_dir_sources}"
+                     "${FAT_TEST_INCLUDE_DIRS}"
+                     ff_locking_mock )
+target_compile_definitions( ff_dir_utf8_real PUBLIC
+                            ffconfigLFN_SUPPORT=1
+                            ffconfigUNICODE_UTF8_SUPPORT=1 )
+
+create_test( ff_dir_utf8_utest
+             "${UNIT_TEST_DIR}/ff_dir_utest.c"
+             "libff_dir_utf8_real.a;-lff_locking_mock"
+             "ff_dir_utf8_real"
              "${FAT_TEST_INCLUDE_DIRS}" )
 
 # ------------------------------------------------------------------------------
@@ -137,6 +203,6 @@ create_test( ff_fat_utest
 add_custom_target( coverage
     COMMAND ${CMAKE_COMMAND} -DCMAKE_BINARY_DIR=${CMAKE_BINARY_DIR}
             -P ${MODULE_ROOT_DIR}/tools/cmock/coverage.cmake
-    DEPENDS ${utest_name} ff_fat_utest
+    DEPENDS ${utest_name} ff_fat_utest ff_dir_utest ff_dir_utf16_utest ff_dir_utf8_utest
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     COMMENT "Running unit tests and collecting coverage" )
